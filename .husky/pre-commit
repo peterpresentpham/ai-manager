@@ -1,0 +1,5 @@
+# Staged files only: lint (with fixes), format, and the tests that touch them.
+pnpm exec lint-staged
+# The whole project: type-check and lint.
+pnpm exec tsc --noEmit
+pnpm exec eslint --cache
