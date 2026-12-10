@@ -1,31 +1,123 @@
+import { t } from '../../../shared/i18n';
 import { Tabs } from 'radix-ui';
 import type { TConfig, TSettingValue } from '../../../shared/types';
 
-/** Tên dễ hiểu và giải thích của các mục hay gặp. Mục không có ở đây hiện đúng tên gốc. */
+/** Friendly names and explanations of common settings. Others are shown by their raw key. */
 const KNOWN: Record<string, [label: string, help: string]> = {
-  model: ['Model', 'Model mặc định khi mở Claude Code.'],
-  effortLevel: ['Mức suy nghĩ', 'Model bỏ ra bao nhiêu công sức cho mỗi câu trả lời.'],
-  alwaysThinkingEnabled: ['Luôn bật suy nghĩ', 'Bật chế độ suy nghĩ cho mọi phiên.'],
-  theme: ['Giao diện', 'Bảng màu trong terminal.'],
-  language: ['Ngôn ngữ', 'Ngôn ngữ Claude dùng để trả lời.'],
-  outputStyle: ['Kiểu trả lời', 'Cách Claude trình bày câu trả lời.'],
-  env: ['Biến môi trường', 'Được đặt cho mỗi phiên Claude Code.'],
-  statusLine: ['Dòng trạng thái', 'Lệnh tạo dòng thông tin ở cuối màn hình.'],
-  includeCoAuthoredBy: ['Ghi Claude là đồng tác giả', 'Thêm dòng Co-Authored-By vào commit.'],
-  attribution: ['Dòng ghi công', 'Nội dung thêm vào commit và pull request.'],
-  cleanupPeriodDays: ['Số ngày giữ conversation', 'Conversation cũ hơn sẽ bị Claude Code tự xoá.'],
-  apiKeyHelper: ['Lệnh lấy API key', 'Lệnh Claude Code chạy để lấy khoá truy cập.'],
-  autoUpdatesChannel: ['Kênh cập nhật', 'Nhận bản mới sớm hay bản ổn định.'],
-  disableAllHooks: ['Tắt mọi hook', 'Khi bật, không hook nào được chạy.'],
-  enableAllProjectMcpServers: [
-    'Tự bật MCP của dự án',
-    'Chấp nhận mọi MCP server khai báo trong dự án mà không hỏi.',
+  model: ['Model', t('Model mặc định cho phiên mới.', 'Default model for new sessions.')],
+  model_reasoning_effort: [
+    t('Mức suy nghĩ', 'Reasoning effort'),
+    t(
+      'Model bỏ ra bao nhiêu công sức cho mỗi câu trả lời.',
+      'How much effort the model puts into each answer.'
+    ),
   ],
-  extraKnownMarketplaces: ['Kho plugin thêm', 'Các nguồn plugin ngoài kho mặc định.'],
-  'permissions.defaultMode': ['Chế độ quyền mặc định', 'Claude có hỏi trước khi làm hay không.'],
+  model_provider: [
+    t('Nhà cung cấp model', 'Model provider'),
+    t('Dịch vụ Codex gọi tới.', 'The service Codex calls.'),
+  ],
+  approval_policy: [
+    t('Khi nào hỏi trước', 'Approval policy'),
+    t('Codex có hỏi trước khi chạy lệnh hay không.', 'Whether Codex asks before running commands.'),
+  ],
+  sandbox_mode: [
+    'Sandbox',
+    t('Lệnh Codex chạy được đụng tới những gì.', 'What commands run by Codex can touch.'),
+  ],
+  notify: [
+    t('Lệnh thông báo', 'Notify command'),
+    t('Lệnh Codex chạy để báo cho bạn.', 'Command Codex runs to notify you.'),
+  ],
+  desktop: [
+    t('App desktop', 'Desktop app'),
+    t('Tuỳ chọn của Codex desktop app.', 'Options of the Codex desktop app.'),
+  ],
+  marketplaces: [
+    t('Kho plugin', 'Plugin marketplaces'),
+    t('Các nguồn plugin.', 'Sources of plugins.'),
+  ],
+  effortLevel: [
+    t('Mức suy nghĩ', 'Effort level'),
+    t(
+      'Model bỏ ra bao nhiêu công sức cho mỗi câu trả lời.',
+      'How much effort the model puts into each answer.'
+    ),
+  ],
+  alwaysThinkingEnabled: [
+    t('Luôn bật suy nghĩ', 'Always think'),
+    t('Bật chế độ suy nghĩ cho mọi phiên.', 'Turn on thinking for every session.'),
+  ],
+  theme: [t('Giao diện', 'Theme'), t('Bảng màu trong terminal.', 'Color scheme in the terminal.')],
+  language: [
+    t('Ngôn ngữ', 'Language'),
+    t('Ngôn ngữ Claude dùng để trả lời.', 'Language Claude replies in.'),
+  ],
+  outputStyle: [
+    t('Kiểu trả lời', 'Output style'),
+    t('Cách Claude trình bày câu trả lời.', 'How Claude formats its answers.'),
+  ],
+  env: [
+    t('Biến môi trường', 'Environment variables'),
+    t('Được đặt cho mỗi phiên Claude Code.', 'Set for every Claude Code session.'),
+  ],
+  statusLine: [
+    t('Dòng trạng thái', 'Status line'),
+    t(
+      'Lệnh tạo dòng thông tin ở cuối màn hình.',
+      'Command that builds the info line at the bottom.'
+    ),
+  ],
+  includeCoAuthoredBy: [
+    t('Ghi Claude là đồng tác giả', 'Credit Claude as co-author'),
+    t('Thêm dòng Co-Authored-By vào commit.', 'Adds a Co-Authored-By line to commits.'),
+  ],
+  attribution: [
+    t('Dòng ghi công', 'Attribution'),
+    t('Nội dung thêm vào commit và pull request.', 'Text added to commits and pull requests.'),
+  ],
+  cleanupPeriodDays: [
+    t('Số ngày giữ conversation', 'Days to keep conversations'),
+    t(
+      'Conversation cũ hơn sẽ bị Claude Code tự xoá.',
+      'Claude Code deletes conversations older than this.'
+    ),
+  ],
+  apiKeyHelper: [
+    t('Lệnh lấy API key', 'API key helper'),
+    t(
+      'Lệnh Claude Code chạy để lấy khoá truy cập.',
+      'Command Claude Code runs to get an access key.'
+    ),
+  ],
+  autoUpdatesChannel: [
+    t('Kênh cập nhật', 'Update channel'),
+    t('Nhận bản mới sớm hay bản ổn định.', 'Get new releases early or stable ones.'),
+  ],
+  disableAllHooks: [
+    t('Tắt mọi hook', 'Disable all hooks'),
+    t('Khi bật, không hook nào được chạy.', 'When on, no hook runs.'),
+  ],
+  enableAllProjectMcpServers: [
+    t('Tự bật MCP của dự án', 'Auto-enable project MCP'),
+    t(
+      'Chấp nhận mọi MCP server khai báo trong dự án mà không hỏi.',
+      'Accepts every MCP server declared in a project without asking.'
+    ),
+  ],
+  extraKnownMarketplaces: [
+    t('Kho plugin thêm', 'Extra plugin marketplaces'),
+    t('Các nguồn plugin ngoài kho mặc định.', 'Plugin sources besides the default one.'),
+  ],
+  'permissions.defaultMode': [
+    t('Chế độ quyền mặc định', 'Default permission mode'),
+    t('Claude có hỏi trước khi làm hay không.', 'Whether Claude asks before acting.'),
+  ],
   'permissions.additionalDirectories': [
-    'Thư mục được truy cập thêm',
-    'Thư mục ngoài dự án mà Claude được dùng.',
+    t('Thư mục được truy cập thêm', 'Additional directories'),
+    t(
+      'Thư mục ngoài dự án mà Claude được dùng.',
+      'Folders outside the project that Claude may use.'
+    ),
   ],
 };
 
@@ -37,13 +129,14 @@ function Value({ value }: { value: TSettingValue }) {
       <span
         className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${value ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-muted text-muted-foreground'}`}
       >
-        {value ? 'Bật' : 'Tắt'}
+        {value ? t('Bật', 'On') : t('Tắt', 'Off')}
       </span>
     );
   }
   if (typeof value !== 'object')
     return <span className={`rounded-md bg-muted px-2 py-1 ${mono}`}>{value}</span>;
-  if (value.length === 0) return <span className="text-muted-foreground">Trống</span>;
+  if (value.length === 0)
+    return <span className="text-muted-foreground">{t('Trống', 'Empty')}</span>;
   return (
     <dl className="w-full divide-y rounded-md bg-muted px-2.5">
       {value.map((item, i) =>
@@ -67,7 +160,11 @@ function Value({ value }: { value: TSettingValue }) {
 
 function Visual({ settings }: { settings: TConfig['settings'] }) {
   if (settings.length === 0)
-    return <p className="py-8 text-center text-muted-foreground">Không có mục nào.</p>;
+    return (
+      <p className="py-8 text-center text-muted-foreground">
+        {t('Không có mục nào.', 'Nothing here.')}
+      </p>
+    );
   return [...new Set(settings.map((s) => s.file))].map((file) => (
     <section key={file} className="pb-3">
       <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">{file}</h2>
@@ -114,11 +211,11 @@ export function Settings({
   return (
     <Tabs.Root value={mode} onValueChange={onMode}>
       <Tabs.List
-        aria-label="Kiểu hiển thị"
+        aria-label={t('Kiểu hiển thị', 'View')}
         className="mb-4 inline-flex gap-1 rounded-lg bg-muted p-1 select-none"
       >
         <Tabs.Trigger value="visual" className={tab}>
-          Trực quan
+          {t('Trực quan', 'Visual')}
         </Tabs.Trigger>
         <Tabs.Trigger value="json" className={tab}>
           JSON

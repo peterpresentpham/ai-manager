@@ -89,6 +89,8 @@ Mỗi pha chạy được và kiểm tra được trước khi sang pha sau.
   Codex desktop app và Codex CLI dùng chung thư mục `~/.codex`.
 - Không đổi tên, không xoá: Codex còn giữ database riêng, sửa file từ ngoài có thể làm lệch.
 - Không đọc `auth.json`.
+- Cấu hình: Settings, MCP, Plugins lấy từ `config.toml`; Permissions lấy từ `rules/*.rules` và mức tin cậy
+  của dự án. Giá trị `env` và header của MCP không gửi lên giao diện. Dùng thư viện `smol-toml`.
 
 ### Để sau
 

@@ -3,9 +3,9 @@
 A personal desktop app for browsing and managing the local data of AI tools, built with Electron, React and TypeScript.
 
 - **Claude Code:** view, rename and delete conversations (moved to Trash); view settings, hooks, MCP servers, plugins and permissions.
-- **Codex** (desktop app and CLI): view conversations.
+- **Codex** (desktop app and CLI), read-only: view conversations, settings, MCP servers, plugins and permissions.
 
-The app only reads folders you explicitly choose, and never sends data off your machine. The interface is in Vietnamese.
+The app only reads folders you explicitly choose, and never sends data off your machine. The interface is available in Vietnamese and English.
 
 ## Running locally
 

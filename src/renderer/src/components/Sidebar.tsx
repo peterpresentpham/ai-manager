@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import {
   Check,
   ChevronsUpDown,
@@ -14,6 +15,7 @@ import {
 import { DropdownMenu } from 'radix-ui';
 import type { TProfile } from '../../../shared/types';
 import { cn, menuItem } from '../lib/utils';
+import { LanguageSwitch } from './LanguageSwitch';
 
 export const SECTIONS = {
   conversations: { label: 'Conversations', icon: MessageSquare },
@@ -28,6 +30,12 @@ export type TSection = keyof typeof SECTIONS;
 
 const KINDS = { claude: 'Claude Code', codex: 'Codex' };
 
+/** Sections each tool has. */
+export const SECTIONS_OF: Record<TProfile['kind'], TSection[]> = {
+  claude: Object.keys(SECTIONS) as TSection[],
+  codex: ['conversations', 'settings', 'mcp', 'plugins', 'permissions'],
+};
+
 export function Sidebar({
   profiles,
   profile,
@@ -41,7 +49,7 @@ export function Sidebar({
   profiles: TProfile[];
   profile: TProfile;
   section: TSection;
-  /** Thiếu số của mục nào thì mục đó chưa đọc xong. */
+  /** A missing count means that section has not finished loading. */
   counts: Partial<Record<TSection, number>>;
   onProfile: (id: string) => void;
   onSection: (section: TSection) => void;
@@ -50,7 +58,7 @@ export function Sidebar({
 }) {
   return (
     <aside className="flex min-h-0 flex-col border-r bg-sidebar">
-      {/* chừa chỗ cho nút đóng, thu nhỏ của macOS */}
+      {/* leave room for the macOS close and minimize buttons */}
       <div className="drag h-12 shrink-0" />
 
       <div className="px-2">
@@ -61,7 +69,7 @@ export function Sidebar({
           >
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] text-muted-foreground">
-                Tài khoản {KINDS[profile.kind]}
+                {t('Tài khoản', 'Account:')} {KINDS[profile.kind]}
               </span>
               <span className="block truncate font-semibold">{profile.name}</span>
             </span>
@@ -90,13 +98,13 @@ export function Sidebar({
               </DropdownMenu.RadioGroup>
               <DropdownMenu.Separator className="my-1 border-t" />
               <DropdownMenu.Item className={menuItem} onSelect={onAdd}>
-                <FolderPlus /> Thêm thư mục…
+                <FolderPlus /> {t('Thêm thư mục…', 'Add folder…')}
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 className={cn(menuItem, 'text-destructive')}
                 onSelect={() => onRemove(profile)}
               >
-                <X /> Gỡ quyền đọc “{profile.name}”…
+                <X /> {t('Gỡ quyền đọc', 'Remove access to')} “{profile.name}”…
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
@@ -104,11 +112,7 @@ export function Sidebar({
       </div>
 
       <nav className="mt-3 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
-        {/* Codex hiện chỉ xem được conversation */}
-        {(profile.kind === 'codex'
-          ? (['conversations'] as const)
-          : (Object.keys(SECTIONS) as TSection[])
-        ).map((key) => {
+        {SECTIONS_OF[profile.kind].map((key) => {
           const { label, icon: Icon } = SECTIONS[key];
           const active = key === section;
           return (
@@ -129,6 +133,10 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      <div className="shrink-0 p-2">
+        <LanguageSwitch />
+      </div>
     </aside>
   );
 }

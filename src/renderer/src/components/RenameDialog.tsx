@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import type { TConversation } from '../../../shared/types';
@@ -39,7 +40,9 @@ export function RenameDialog({
           aria-describedby={undefined}
           className="fixed top-1/2 left-1/2 w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-5 shadow-xl"
         >
-          <Dialog.Title className="text-sm font-semibold">Đổi tên conversation</Dialog.Title>
+          <Dialog.Title className="text-sm font-semibold">
+            {t('Đổi tên conversation', 'Rename conversation')}
+          </Dialog.Title>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -57,10 +60,10 @@ export function RenameDialog({
             {error && <p className="mt-2 text-destructive">{error}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={onClose}>
-                Huỷ
+                {t('Huỷ', 'Cancel')}
               </Button>
               <Button type="submit" disabled={!title.trim()}>
-                Lưu
+                {t('Lưu', 'Save')}
               </Button>
             </div>
           </form>

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { TApi } from '../shared/types';
 
 const api: TApi = {
+  setLanguage: (language) => ipcRenderer.invoke('language:set', language),
   listProfiles: () => ipcRenderer.invoke('profiles:list'),
   addProfile: () => ipcRenderer.invoke('profiles:add'),
   removeProfile: (id) => ipcRenderer.invoke('profiles:remove', id),

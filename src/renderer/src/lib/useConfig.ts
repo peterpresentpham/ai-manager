@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import type { TConfig } from '../../../shared/types';
 import { errorText } from './utils';
 
-/** Đọc cấu hình của một tài khoản. Không trả cấu hình của tài khoản trước trong lúc đang đọc tài khoản mới. */
+/**
+ * Loads the config of an account. Never returns the previous account's config while the new one is
+ * loading.
+ */
 export function useConfig(profileId: string) {
   const [loaded, setLoaded] = useState<{
     profileId: string;

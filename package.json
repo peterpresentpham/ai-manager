@@ -55,5 +55,8 @@
     ],
     "*.{ts,tsx}": "vitest related --run --passWithNoTests",
     "*.{json,md,css,yml,yaml}": "prettier --write"
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1"
   }
 }

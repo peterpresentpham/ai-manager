@@ -8,15 +8,18 @@ const PATTERNS: [RegExp, string][] = [
     /((?:token|secret|passw(?:or)?d|api[-_]?key|access[-_]?key)[A-Za-z0-9_-]*(?:\s*[=:]\s*|\s+)["']?)(?!bearer\b|basic\b|\$)[^\s"'&;]{4,}/gi,
     `$1${HIDDEN}`,
   ],
-  // các dạng khoá phổ biến đứng một mình
+  // common key formats appearing on their own
   [/\b(?:sk-|ghp_|gho_|github_pat_|xox[abpr]-|AKIA|AIza)[A-Za-z0-9_-]{10,}/g, HIDDEN],
   // user:password@host
   [/(\/\/)[^/\s:@]+:[^/\s@]+@/g, `$1${HIDDEN}@`],
-  // tham số trên URL
+  // URL query parameters
   [/(https?:\/\/[^\s"'?]+)\?[^\s"']+/g, `$1?${HIDDEN}`],
 ];
 
-/** Che những đoạn trông giống mật khẩu hoặc token. Nhận dạng theo mẫu nên không bắt được mọi trường hợp. */
+/**
+ * Masks parts that look like passwords or tokens. It matches patterns, so it cannot catch every
+ * case.
+ */
 export function redact(text: string): string {
   return PATTERNS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text);
 }
@@ -24,12 +27,12 @@ export function redact(text: string): string {
 const SECRET_NAME = /key|token|secret|passw|pwd|auth|credential|cookie|header|session|webhook|dsn/i;
 
 /**
- * Che bí mật trong một giá trị JSON. Tên trường trông giống chỗ chứa bí mật thì che cả chuỗi,
- * còn lại che theo mẫu như `redact`. Số và true/false giữ nguyên.
+ * Masks secrets in a JSON value. If a field name looks like it holds a secret, the whole string is
+ * masked; otherwise patterns are masked as in `redact`. Numbers and booleans are kept.
  */
 export function mask(value: unknown, name = ''): unknown {
   if (typeof value === 'string') {
-    // MAX_..._TOKENS=8000 là giới hạn số lượng, không phải token đăng nhập
+    // MAX_..._TOKENS=8000 is a count limit, not a login token
     if (/tokens$/i.test(name) && /^\d+$/.test(value)) return value;
     return SECRET_NAME.test(name) ? HIDDEN : redact(value);
   }

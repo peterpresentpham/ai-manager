@@ -1,6 +1,8 @@
+import { t } from '../../../shared/i18n';
 import { RotateCw } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { TConfig, TProfile } from '../../../shared/types';
+import { useStoredState } from '../lib/useStoredState';
 import { Settings } from './Settings';
 import { SECTIONS, type TSection } from './Sidebar';
 import { Button } from './ui/button';
@@ -9,6 +11,27 @@ const KIND = {
   allow: 'bg-green-500/15 text-green-700 dark:text-green-400',
   ask: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
   deny: 'bg-red-500/15 text-red-700 dark:text-red-400',
+  trusted: 'bg-green-500/15 text-green-700 dark:text-green-400',
+  untrusted: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+};
+
+const KIND_LABEL = {
+  allow: 'allow',
+  ask: 'ask',
+  deny: 'deny',
+  trusted: t('dự án tin cậy', 'trusted project'),
+  untrusted: t('dự án không tin cậy', 'untrusted project'),
+};
+
+const FOOTER = {
+  claude: t(
+    'Chỉ đọc cấu hình cấp user. Cấu hình riêng của từng dự án và hook do plugin thêm vào không hiện ở đây.',
+    'Only user-level config is read. Per-project config and hooks added by plugins are not shown.'
+  ),
+  codex: t(
+    'Chỉ đọc config.toml và thư mục rules. Cấu hình riêng nằm trong từng dự án không hiện ở đây.',
+    'Only config.toml and the rules folder are read. Config inside individual projects is not shown.'
+  ),
 };
 
 const Badge = ({
@@ -78,7 +101,7 @@ function cards(section: Exclude<TSection, 'conversations' | 'settings'>, config:
           title={p.name}
           badge={
             <Badge className={p.enabled ? KIND.allow : undefined}>
-              {p.enabled ? 'Bật' : 'Tắt'}
+              {p.enabled ? t('Bật', 'On') : t('Tắt', 'Off')}
             </Badge>
           }
           note={p.file}
@@ -89,7 +112,7 @@ function cards(section: Exclude<TSection, 'conversations' | 'settings'>, config:
         <Card
           key={i}
           title={p.rule}
-          badge={<Badge className={KIND[p.kind]}>{p.kind}</Badge>}
+          badge={<Badge className={KIND[p.kind]}>{KIND_LABEL[p.kind]}</Badge>}
           note={p.file}
         />
       ));
@@ -106,14 +129,14 @@ export function Config({
 }: {
   section: Exclude<TSection, 'conversations'>;
   profile: TProfile;
-  /** null khi đang đọc. */
+  /** null while loading. */
   config: TConfig | null;
   error: string;
   onReload: () => void;
   onAllowHomeState: () => void;
 }) {
-  // nhớ kiểu hiển thị khi chuyển qua lại giữa các mục
-  const [mode, setMode] = useState('visual');
+  // remember the view mode across sections and restarts
+  const [mode, setMode] = useStoredState<string>('settingsView', 'visual');
   const list = !config
     ? []
     : section !== 'settings'
@@ -135,9 +158,18 @@ export function Config({
       <header className="drag flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <h1 className="min-w-0 flex-1 truncate">
           <span className="font-semibold">{SECTIONS[section].label}</span>
-          <span className="text-muted-foreground"> của {profile.name}</span>
+          <span className="text-muted-foreground">
+            {' '}
+            {t('của', 'of')} {profile.name}
+          </span>
         </h1>
-        <Button variant="ghost" size="icon" title="Tải lại" aria-label="Tải lại" onClick={onReload}>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t('Tải lại', 'Reload')}
+          aria-label={t('Tải lại', 'Reload')}
+          onClick={onReload}
+        >
           <RotateCw className="size-4" />
         </Button>
       </header>
@@ -151,22 +183,27 @@ export function Config({
             </p>
           ))}
           {!config ? (
-            !error && <p className="text-center text-muted-foreground">Đang đọc…</p>
+            !error && (
+              <p className="text-center text-muted-foreground">{t('Đang đọc…', 'Loading…')}</p>
+            )
           ) : section === 'mcp' && config.needsHomeState ? (
             <div className="rounded-lg border p-4 text-center">
               <p className="mb-3 text-muted-foreground">
-                Tài khoản này lưu MCP ở ~/.claude.json, nằm ngoài thư mục đã cho phép.
+                {t(
+                  'Tài khoản này lưu MCP ở ~/.claude.json, nằm ngoài thư mục đã cho phép.',
+                  'This account keeps MCP in ~/.claude.json, outside the allowed folder.'
+                )}
               </p>
-              <Button onClick={onAllowHomeState}>Cho phép đọc</Button>
+              <Button onClick={onAllowHomeState}>{t('Cho phép đọc', 'Allow reading')}</Button>
             </div>
           ) : list.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">Không có.</p>
+            <p className="py-8 text-center text-muted-foreground">{t('Không có.', 'None.')}</p>
           ) : (
             list
           )}
           <p className="pt-4 text-xs text-muted-foreground">
-            Chỉ xem, không sửa file. Chỉ đọc cấu hình cấp user. Cấu hình riêng của từng dự án và
-            hook do plugin thêm vào không hiện ở đây.
+            {t('Chỉ xem, không sửa file.', 'Read-only, no files are changed.')}{' '}
+            {FOOTER[profile.kind]}
           </p>
         </div>
       </div>

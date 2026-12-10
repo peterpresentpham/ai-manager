@@ -1,34 +1,41 @@
+import { t } from '../../shared/i18n';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
-/** True nếu `target` là `root` hoặc nằm bên trong `root`. Cả hai phải là đường dẫn đã chuẩn hoá. */
+/** True if `target` is `root` or inside it. Both must be normalized paths. */
 export function isInside(root: string, target: string): boolean {
   const rel = path.relative(root, target);
   return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
-/** File đăng nhập: không bao giờ được đọc, kể cả khi nằm trong thư mục được phép. */
+/** Login files: never read, even inside an allowed folder. */
 function isSecret(file: string): boolean {
   const name = path.basename(file).toLowerCase();
-  // auth.json là file đăng nhập của Codex
+  // auth.json is Codex's login file
   return name === '.credentials.json' || name === 'auth.json' || name.endsWith('.key');
 }
 
 /**
- * Nơi duy nhất quyết định app được đụng tới một đường dẫn hay không.
- * Mọi thao tác đọc, ghi, xoá phải dùng đường dẫn mà hàm này trả về.
+ * The only place that decides whether the app may touch a path.
+ * Every read, write and delete must use the path returned by this function.
  *
- * `allowedRoots` là các đường dẫn thật (đã `realpath`) lưu lúc người dùng cho phép.
+ * `allowedRoots` are real paths (after `realpath`) saved when the user granted access.
  */
 export async function resolveAllowed(
   allowedRoots: readonly string[],
   target: string
 ): Promise<string> {
-  // realpath đi theo symlink, nên link trỏ ra ngoài bị xét theo nơi nó thật sự trỏ tới
+  // realpath follows symlinks, so a link pointing outside is judged by its real destination
   const real = await realpath(target);
   if (!allowedRoots.some((root) => isInside(root, real))) {
-    throw new Error('Đường dẫn này nằm ngoài các thư mục được cho phép');
+    throw new Error(
+      t(
+        'Đường dẫn này nằm ngoài các thư mục được cho phép',
+        'This path is outside the allowed folders'
+      )
+    );
   }
-  if (isSecret(real)) throw new Error('App không đọc file đăng nhập');
+  if (isSecret(real))
+    throw new Error(t('App không đọc file đăng nhập', 'The app does not read login files'));
   return real;
 }

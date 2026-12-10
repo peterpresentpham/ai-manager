@@ -1,19 +1,14 @@
+import { t } from '../../../shared/i18n';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { TConfig, TSettingValue } from '../../../shared/types';
+import type { TConfig } from '../../../shared/types';
 import { resolveAllowed } from '../../security/paths';
 import { mask, redact } from '../../security/redact';
+import { asArray, asObject, asText, toSettingValue } from '../values';
 
 const SETTINGS = ['settings.json', 'settings.local.json'];
 
-const asObject = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
-const asText = (value: unknown): string => (typeof value === 'string' ? redact(value) : '');
-
-/** Đọc một file JSON. Không có file thì bỏ qua, hỏng thì ghi vào `problems`. */
+/** Reads a JSON file. A missing file is skipped, a broken one is added to `problems`. */
 async function readJson(
   allowed: string,
   file: string,
@@ -23,7 +18,7 @@ async function readJson(
     return asObject(JSON.parse(await readFile(await resolveAllowed([allowed], file), 'utf8')));
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT')
-      problems.push(`Không đọc được ${path.basename(file)}`);
+      problems.push(`${t('Không đọc được', 'Could not read')} ${path.basename(file)}`);
     return {};
   }
 }
@@ -38,22 +33,10 @@ function readServers(config: TConfig, scope: string, servers: unknown): void {
       scope,
       name,
       target: asText(server.url) || redact(command),
-      // chỉ gửi tên biến, không bao giờ gửi giá trị
+      // send variable names only, never their values
       secretKeys: [...Object.keys(asObject(server.env)), ...Object.keys(asObject(server.headers))],
     });
   }
-}
-
-const asLine = (value: unknown): string =>
-  typeof value === 'string' ? value : JSON.stringify(value);
-
-/** Đưa một giá trị đã che bí mật về dạng giao diện hiển thị được. */
-function toSettingValue(value: unknown): TSettingValue {
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-    return value;
-  if (Array.isArray(value)) return value.map(asLine);
-  if (value === null) return 'null';
-  return Object.entries(asObject(value)).map(([name, inner]) => ({ name, value: asLine(inner) }));
 }
 
 function readSettings(config: TConfig, file: string, settings: Record<string, unknown>): void {
@@ -72,11 +55,11 @@ function readSettings(config: TConfig, file: string, settings: Record<string, un
   }
 }
 
-/** Nội dung cả file để xem dạng JSON, đã che bí mật. */
+/** The whole file for the JSON view, with secrets masked. */
 function toMaskedJson(settings: Record<string, unknown>): string {
   const masked = Object.entries(settings).map(([key, value]) => {
     if (key !== 'hooks') return [key, mask(value, key)];
-    // tên sự kiện như SessionStart không phải tên trường bí mật, chỉ xét các trường bên trong
+    // event names such as SessionStart are not secret field names, only check the fields inside
     return [
       key,
       Object.fromEntries(
@@ -88,8 +71,8 @@ function toMaskedJson(settings: Record<string, unknown>): string {
 }
 
 /**
- * Cấu hình của một profile. `stateFile` là file chứa MCP: `<root>/.claude.json`, hoặc `~/.claude.json`
- * với profile mặc định, `null` nếu người dùng chưa cho phép đọc file đó.
+ * Config of a profile. `stateFile` is the file holding MCP servers: `<root>/.claude.json`, or
+ * `~/.claude.json` for the default profile, `null` if the user has not allowed reading it.
  */
 export async function readConfig(root: string, stateFile: string | null): Promise<TConfig> {
   const config: TConfig = {
@@ -135,10 +118,10 @@ export async function readConfig(root: string, stateFile: string | null): Promis
   }
 
   if (stateFile) {
-    // file mặc định nằm ngoài profile, nên chỉ cho phép đúng file đó
+    // the default file is outside the profile, so allow exactly that file
     const inside = path.dirname(stateFile) === root;
     const state = await readJson(inside ? root : stateFile, stateFile, config.problems);
-    readServers(config, 'Mọi dự án', state.mcpServers);
+    readServers(config, t('Mọi dự án', 'All projects'), state.mcpServers);
     for (const [project, value] of Object.entries(asObject(state.projects))) {
       readServers(config, project, asObject(value).mcpServers);
     }

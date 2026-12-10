@@ -1,3 +1,4 @@
+import { language } from '../../../shared/i18n';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { TConversation } from '../../../shared/types';
@@ -12,8 +13,24 @@ export const projectName = (project: string) =>
 export const formatSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
+/** `14:30` for today, otherwise `09/11` (`Nov 9`), with the year if it is not the current one. */
+export function shortDate(time: number, now = new Date()): string {
+  const date = new Date(time);
+  const sameYear = date.getFullYear() === now.getFullYear();
+  if (date.toDateString() === now.toDateString())
+    return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (language() === 'en') {
+    const year = sameYear ? undefined : 'numeric';
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year });
+  }
+  // toLocaleDateString writes `09-11` when the year is omitted, so build it by hand
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = `${two(date.getDate())}/${two(date.getMonth() + 1)}`;
+  return sameYear ? day : `${day}/${date.getFullYear()}`;
+}
+
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Kiểu chung cho một dòng trong menu thả xuống và menu chuột phải. */
+/** Shared style for a row in dropdown and context menus. */
 export const menuItem =
   'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 outline-none data-[highlighted]:bg-accent [&>svg]:size-4';

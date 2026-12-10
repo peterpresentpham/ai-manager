@@ -1,17 +1,18 @@
+import { t } from '../../../shared/i18n';
 import type { TMessage } from '../../../shared/types';
 
 const DAY = 86_400_000;
 
-/** Nhãn nhóm theo ngày, tính theo ngày lịch của máy. */
+/** Date group label, based on the machine's calendar days. */
 export function dateLabel(time: number, now = Date.now()): string {
   const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
-  // làm tròn để không lệch khi đổi giờ mùa hè
+  // round so daylight saving changes do not shift the result
   const days = Math.round((startOfDay(now) - startOfDay(time)) / DAY);
-  if (days <= 0) return 'Hôm nay';
-  if (days === 1) return 'Hôm qua';
-  if (days <= 7) return '7 ngày qua';
-  if (days <= 30) return '30 ngày qua';
-  return 'Cũ hơn';
+  if (days <= 0) return t('Hôm nay', 'Today');
+  if (days === 1) return t('Hôm qua', 'Yesterday');
+  if (days <= 7) return t('7 ngày qua', 'Previous 7 days');
+  if (days <= 30) return t('30 ngày qua', 'Previous 30 days');
+  return t('Cũ hơn', 'Older');
 }
 
 export type TBlock =
@@ -19,7 +20,7 @@ export type TBlock =
   | { role: 'assistant'; text: string }
   | { role: 'tools'; names: string[] };
 
-/** Gộp các lần gọi tool liên tiếp thành một khối. */
+/** Merges consecutive tool calls into one block. */
 export function groupTools(messages: TMessage[]): TBlock[] {
   const blocks: TBlock[] = [];
   for (const { role, text } of messages) {

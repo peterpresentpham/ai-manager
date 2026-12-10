@@ -70,9 +70,9 @@ describe('Codex', () => {
 
     const owner = await profile();
     const found = await listConversations(owner);
-    expect(found.map((c) => [c.title, c.messages, c.project]).sort()).toEqual([
-      ['Sửa lỗi giúp', 2, '/work/app'],
-      ['Tên đã đặt', 1, '/work/app'],
+    expect(found.map((c) => [c.title, c.project]).sort()).toEqual([
+      ['Sửa lỗi giúp', '/work/app'],
+      ['Tên đã đặt', '/work/app'],
     ]);
 
     const first = found.find((c) => c.id === 'rollout-a')!;

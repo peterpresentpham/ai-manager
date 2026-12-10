@@ -1,10 +1,13 @@
+import { t } from '../../../shared/i18n';
 import type { TMessage } from '../../../shared/types';
 
 const MAX_TEXT = 20_000;
 const MAX_TITLE = 160;
 
 const cut = (text: string) =>
-  text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n… (đã cắt bớt)` : text;
+  text.length > MAX_TEXT
+    ? `${text.slice(0, MAX_TEXT)}\n… ${t('(đã cắt bớt)', '(truncated)')}`
+    : text;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function parseRecord(line: string): any {
@@ -15,16 +18,16 @@ export function parseRecord(line: string): any {
   }
 }
 
-/** Chữ người dùng thật sự gõ, bỏ phần Codex tự chèn vào. */
+/** Text the user actually typed, without what Codex injects. */
 function userText(text: string): string {
   const start = text.trimStart();
   if (start.startsWith('<') || start.startsWith('# AGENTS.md instructions')) return '';
-  // khi gửi kèm file hoặc ngữ cảnh IDE, câu hỏi nằm sau tiêu đề này
+  // when files or IDE context are attached, the question follows this heading
   const request = /^#+ My request for Codex:[ \t]*$/im.exec(text);
   return (request ? text.slice(request.index + request[0].length) : text).trim();
 }
 
-/** Các mục hiển thị của một dòng trong file rollout. */
+/** Items to display for one line of a rollout file. */
 export function messagesOf(line: string): TMessage[] {
   const record = parseRecord(line);
   if (record?.type !== 'response_item') return [];
@@ -53,17 +56,19 @@ export type TSummary = {
   threadId: string;
   cwd: string;
   firstPrompt: string;
-  messages: number;
-  /** Phiên của agent phụ do Codex tự tạo, không hiện trong danh sách. */
+  /** When the session started, `null` if unknown. */
+  createdAt: number | null;
+  /** A subagent session created by Codex itself, hidden from the list. */
   subagent: boolean;
 };
 
+/** Reads only up to the first prompt: session names are in `session_index.jsonl`. */
 export async function summarize(lines: AsyncIterable<string>): Promise<TSummary> {
   const summary: TSummary = {
     threadId: '',
     cwd: '',
     firstPrompt: '',
-    messages: 0,
+    createdAt: null,
     subagent: false,
   };
   for await (const line of lines) {
@@ -73,18 +78,17 @@ export async function summarize(lines: AsyncIterable<string>): Promise<TSummary>
         const meta = record.payload ?? {};
         summary.threadId = typeof meta.id === 'string' ? meta.id : '';
         summary.cwd = typeof meta.cwd === 'string' ? meta.cwd : '';
+        summary.createdAt = Date.parse(meta.timestamp ?? record.timestamp) || null;
         summary.subagent =
           typeof meta.source === 'object' && meta.source !== null && 'subagent' in meta.source;
         if (summary.subagent) return summary;
         continue;
       }
     }
-    for (const message of messagesOf(line)) {
-      if (message.role === 'tool') continue;
-      summary.messages++;
-      if (message.role === 'user' && !summary.firstPrompt) {
-        summary.firstPrompt = message.text.replace(/\s+/g, ' ').slice(0, MAX_TITLE);
-      }
+    const prompt = messagesOf(line).find((message) => message.role === 'user');
+    if (prompt) {
+      summary.firstPrompt = prompt.text.replace(/\s+/g, ' ').slice(0, MAX_TITLE);
+      break;
     }
   }
   return summary;

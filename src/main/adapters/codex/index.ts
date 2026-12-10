@@ -1,38 +1,38 @@
+import { t } from '../../../shared/i18n';
 import { lstat, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { TConversation, TMessage, TMessagePage, TProfile } from '../../../shared/types';
 import { resolveAllowed } from '../../security/paths';
 import { readLines } from '../claude/lines';
+import { cached } from '../summaryCache';
 import { messagesOf, parseRecord, summarize, type TSummary } from './parse';
 
 const PAGE_SIZE = 100;
 const FILE = /^(rollout-[A-Za-z0-9._-]+?)\.jsonl(\.zst)?$/;
-/** `sessions.2026.09.09` là thư mục `sessions/2026/09/09`. */
+/** `sessions.2026.09.09` is the folder `sessions/2026/09/09`. */
 const FOLDER = /^(archived_sessions|sessions\.\d{4}\.\d{2}\.\d{2})$/;
-
-const cache = new Map<string, { stamp: string; summary: TSummary }>();
 
 async function entries(root: string, dir: string) {
   try {
     return await readdir(await resolveAllowed([root], dir), { withFileTypes: true });
   } catch {
-    return []; // chưa có thư mục, hoặc không được phép
+    return []; // the folder does not exist yet, or is not allowed
   }
 }
 
-/** Các thư mục chứa file rollout, dưới dạng id. */
+/** Folders containing rollout files, as ids. */
 async function folders(root: string): Promise<string[]> {
   const subfolders = async (parts: string[]) =>
     (await entries(root, path.join(root, ...parts)))
       .filter((e) => e.isDirectory())
       .map((e) => [...parts, e.name]);
   let days = [['sessions']];
-  // sessions/năm/tháng/ngày
+  // sessions/year/month/day
   for (let depth = 0; depth < 3; depth++) days = (await Promise.all(days.map(subfolders))).flat();
   return ['archived_sessions', ...days.map((d) => d.join('.')).filter((id) => FOLDER.test(id))];
 }
 
-/** Tên người dùng hoặc Codex đặt cho từng phiên. Dòng sau thay dòng trước. */
+/** Names given to sessions by the user or Codex. Later lines replace earlier ones. */
 async function threadNames(root: string): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   try {
@@ -44,7 +44,7 @@ async function threadNames(root: string): Promise<Map<string, string>> {
       names.set(entry.id, entry.thread_name.trim());
     }
   } catch {
-    // không có file này thì dùng câu hỏi đầu tiên làm tên
+    // without this file the first prompt is used as the name
   }
   return names;
 }
@@ -64,25 +64,21 @@ async function readConversation(
     );
     const info = await stat(file);
     const stamp = `${info.mtimeMs}:${info.size}`;
-    let hit = cache.get(file);
-    if (hit?.stamp !== stamp) {
-      hit = { stamp, summary: await summarize(readLines(file)) };
-      cache.set(file, hit);
-    }
-    const { summary } = hit;
+    const summary = await cached<TSummary>(file, stamp, () => summarize(readLines(file)));
     if (summary.subagent) return null;
     return {
       id,
       profileId: profile.id,
       projectId: folder,
-      project: summary.cwd || '(không rõ dự án)',
-      title: names.get(summary.threadId) || summary.firstPrompt || '(chưa có tiêu đề)',
-      messages: summary.messages,
+      project: summary.cwd || t('(không rõ dự án)', '(unknown project)'),
+      title:
+        names.get(summary.threadId) || summary.firstPrompt || t('(chưa có tiêu đề)', '(untitled)'),
       bytes: info.size,
+      createdAt: summary.createdAt ?? info.birthtimeMs,
       updatedAt: info.mtimeMs,
     };
   } catch {
-    return null; // file vừa bị xoá, hỏng hoặc không đọc được
+    return null; // the file was just deleted, is broken or cannot be read
   }
 }
 
@@ -90,7 +86,7 @@ export async function listConversations(profile: TProfile): Promise<TConversatio
   const names = await threadNames(profile.dir);
   const found: TConversation[] = [];
   for (const folder of await folders(profile.dir)) {
-    // đọc lần lượt để không mở quá nhiều file cùng lúc
+    // read one at a time to avoid opening too many files at once
     for (const entry of await entries(profile.dir, path.join(profile.dir, ...folder.split('.')))) {
       if (!entry.isFile()) continue;
       const conversation = await readConversation(profile, folder, entry.name, names);
@@ -100,7 +96,10 @@ export async function listConversations(profile: TProfile): Promise<TConversatio
   return found;
 }
 
-/** File của một phiên. Id từ giao diện phải đúng dạng, không ghép được đường dẫn khác. */
+/**
+ * The file of a session. Ids from the UI must match the expected format so they cannot build other
+ * paths.
+ */
 async function locate(root: string, folder: unknown, id: unknown): Promise<string> {
   if (
     typeof folder !== 'string' ||
@@ -108,14 +107,14 @@ async function locate(root: string, folder: unknown, id: unknown): Promise<strin
     typeof id !== 'string' ||
     !FILE.test(`${id}.jsonl`)
   ) {
-    throw new Error('Id không hợp lệ');
+    throw new Error(t('Id không hợp lệ', 'Invalid id'));
   }
   for (const extension of ['.jsonl', '.jsonl.zst']) {
     const named = path.join(root, ...folder.split('.'), id + extension);
     const info = await lstat(named).catch(() => null);
     if (info?.isFile()) return resolveAllowed([root], named);
   }
-  throw new Error('Không tìm thấy file conversation');
+  throw new Error(t('Không tìm thấy file conversation', 'Conversation file not found'));
 }
 
 export async function readMessages(
@@ -125,7 +124,7 @@ export async function readMessages(
   offset: unknown
 ): Promise<TMessagePage> {
   if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0)
-    throw new Error('Vị trí không hợp lệ');
+    throw new Error(t('Vị trí không hợp lệ', 'Invalid position'));
   const messages: TMessage[] = [];
   let index = 0;
   for await (const line of readLines(await locate(root, folder, id))) {
@@ -137,3 +136,5 @@ export async function readMessages(
   }
   return { messages, nextOffset: null };
 }
+
+export { readConfig } from './config';

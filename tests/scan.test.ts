@@ -33,7 +33,7 @@ beforeEach(async () => {
 afterEach(() => rm(tmp, { recursive: true, force: true }));
 
 describe('listConversations', () => {
-  it('lấy tiêu đề, dự án và đếm tin nhắn', async () => {
+  it('lấy tiêu đề và dự án', async () => {
     await write(
       'a.jsonl',
       jsonl(
@@ -46,7 +46,7 @@ describe('listConversations', () => {
       )
     );
     const [c] = await listConversations([profile()]);
-    expect(c).toMatchObject({ id: 'a', title: 'câu hỏi đầu', project: '/work/app', messages: 3 });
+    expect(c).toMatchObject({ id: 'a', title: 'câu hỏi đầu', project: '/work/app' });
   });
 
   it('ưu tiên tên: custom-title, agent-name, ai-title, câu hỏi đầu', async () => {
@@ -60,6 +60,34 @@ describe('listConversations', () => {
       (await listConversations([profile()])).map((c) => [c.id, c.title])
     );
     expect(titles).toEqual({ ai: 'AI đặt', agent: 'agent đặt', custom: 'mới' });
+  });
+
+  it('ngày tạo lấy từ dòng đầu tiên có ghi giờ', async () => {
+    await write(
+      'a.jsonl',
+      jsonl(
+        { type: 'custom-title', customTitle: 'tên' },
+        user('hỏi', { timestamp: '2026-11-09T08:00:00.000Z' }),
+        user('hỏi tiếp', { timestamp: '2026-12-01T08:00:00.000Z' })
+      )
+    );
+    const [c] = await listConversations([profile()]);
+    expect(c.createdAt).toBe(Date.parse('2026-11-09T08:00:00.000Z'));
+  });
+
+  it('file lớn: lấy câu hỏi ở đầu và tên đặt ở cuối', async () => {
+    const filler = Array.from({ length: 100 }, (_, i) => reply(`m${i}`.padEnd(10_000, 'x')));
+    await write('plain.jsonl', jsonl(user('câu hỏi đầu'), ...filler));
+    await write(
+      'renamed.jsonl',
+      jsonl(user('hỏi'), ...filler, { type: 'custom-title', customTitle: 'tên mới' })
+    );
+    // the first prompt comes after a very large line, such as a pasted image
+    await write('late.jsonl', jsonl(reply('x'.repeat(600_000)), user('hỏi sau ảnh'), ...filler));
+    const titles = Object.fromEntries(
+      (await listConversations([profile()])).map((c) => [c.id, c.title])
+    );
+    expect(titles).toEqual({ plain: 'câu hỏi đầu', renamed: 'tên mới', late: 'hỏi sau ảnh' });
   });
 
   it('vẫn liệt kê file hỏng hoặc rỗng', async () => {

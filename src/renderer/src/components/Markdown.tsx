@@ -1,10 +1,11 @@
+import { t } from '../../../shared/i18n';
 import { memo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 /**
- * Nội dung conversation không đáng tin: react-markdown không chạy HTML thô,
- * link chỉ hiện chữ và địa chỉ, ảnh không được tải.
+ * Conversation content is untrusted: react-markdown does not run raw HTML,
+ * links are shown as text and address, and images are not loaded.
  */
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
@@ -18,7 +19,9 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
             </span>
           ),
           img: ({ alt }) => (
-            <span className="text-muted-foreground">[ảnh: {alt || 'không có mô tả'}]</span>
+            <span className="text-muted-foreground">
+              [{t('ảnh', 'image')}: {alt || t('không có mô tả', 'no description')}]
+            </span>
           ),
         }}
       >

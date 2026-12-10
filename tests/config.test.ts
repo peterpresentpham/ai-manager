@@ -58,7 +58,7 @@ describe('readConfig', () => {
         secretKeys: ['Authorization'],
       },
     ]);
-    // không có giá trị bí mật hay thông tin tài khoản nào lọt ra
+    // no secret value or account information leaks out
     expect(JSON.stringify(config)).not.toMatch(/gia-tri-bi-mat|zzz|abc|a@b\.test/);
   });
 

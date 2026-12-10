@@ -12,7 +12,7 @@ let denied: string;
 beforeEach(async () => {
   tmp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-manager-')));
   allowed = path.join(tmp, 'home', '.claude-a');
-  // tên bắt đầu giống thư mục được phép, để bắt lỗi so sánh theo tiền tố
+  // a name that starts like the allowed folder, to catch prefix comparison bugs
   denied = path.join(tmp, 'home', '.claude-ab');
   await mkdir(allowed, { recursive: true });
   await mkdir(denied, { recursive: true });

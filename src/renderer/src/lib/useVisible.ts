@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/** Gọi `onVisible` khi phần tử được gắn ref cuộn tới gần, dùng để tải thêm. */
+/** Calls `onVisible` when the element holding the ref scrolls into view, used to load more. */
 export function useVisible(onVisible: () => void, enabled: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const callback = useRef(onVisible);

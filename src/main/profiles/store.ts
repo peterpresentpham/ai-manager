@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
@@ -7,7 +8,7 @@ import { isInside } from '../security/paths';
 
 const idOf = (dir: string): string => createHash('sha256').update(dir).digest('hex').slice(0, 16);
 
-/** Nhận ra thư mục của Codex qua tên file bên trong, không mở file nào. */
+/** Detects a Codex folder by the file names inside, without opening any file. */
 function kindOf(dir: string): TProfile['kind'] {
   const has = (name: string) => existsSync(path.join(dir, name));
   return has('config.toml') || (!has('projects') && has('sessions')) ? 'codex' : 'claude';
@@ -21,8 +22,8 @@ const toProfile = (dir: string): TProfile => ({
 });
 
 /**
- * Danh sách thư mục được phép đọc. Ban đầu trống, chỉ thêm khi người dùng tự chọn.
- * App không tự quét tìm profile.
+ * Folders the app is allowed to read. Starts empty and grows only when the user picks one.
+ * The app never scans for profiles.
  */
 export class ProfileStore {
   private dirs: string[] = [];
@@ -42,15 +43,16 @@ export class ProfileStore {
         ? dirs.filter((d): d is string => typeof d === 'string' && path.isAbsolute(d))
         : [];
     } catch {
-      // chưa có file hoặc file hỏng: không cho phép gì cả
+      // missing or broken file: allow nothing
       this.dirs = [];
       this.homeStateAllowed = false;
     }
   }
 
   /**
-   * File chứa cấu hình MCP của một profile. Claude Code để nó trong thư mục profile, riêng `~/.claude`
-   * thì để ở `~/.claude.json`. Trả về `null` nếu file đó chưa được cho phép.
+   * The file holding the MCP config of a profile. Claude Code keeps it inside the profile folder,
+   * except for `~/.claude`, which uses `~/.claude.json`. Returns `null` if that file is not
+   * allowed.
    */
   async stateFile(dir: string): Promise<string | null> {
     const home = await realpath(this.homeDir);
@@ -72,10 +74,16 @@ export class ProfileStore {
 
   async add(dir: string): Promise<TProfile[]> {
     const real = await realpath(dir);
-    if (!(await stat(real)).isDirectory()) throw new Error('Hãy chọn một thư mục');
-    // thư mục home, hoặc thư mục chứa nó, thì quá rộng
+    if (!(await stat(real)).isDirectory())
+      throw new Error(t('Hãy chọn một thư mục', 'Please choose a folder'));
+    // the home folder, or one containing it, is too broad
     if (isInside(real, await realpath(this.homeDir))) {
-      throw new Error('Hãy chọn thư mục config, không chọn cả thư mục home');
+      throw new Error(
+        t(
+          'Hãy chọn thư mục config, không chọn cả thư mục home',
+          'Choose a config folder, not your whole home folder'
+        )
+      );
     }
     if (!this.dirs.includes(real)) await this.save([...this.dirs, real]);
     return this.list();
@@ -83,7 +91,7 @@ export class ProfileStore {
 
   async remove(id: string): Promise<TProfile[]> {
     const removed = this.dirs.find((d) => idOf(d) === id);
-    // gỡ ~/.claude thì quyền đọc ~/.claude.json cũng mất theo
+    // removing ~/.claude also removes access to ~/.claude.json
     const wasDefault = removed === path.join(await realpath(this.homeDir), '.claude');
     await this.save(
       this.dirs.filter((d) => d !== removed),

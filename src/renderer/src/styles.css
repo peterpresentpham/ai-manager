@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Bảng màu theo cách đặt tên của shadcn/ui, sáng tối theo hệ thống */
+/* Palette using shadcn/ui naming, light or dark following the system */
 :root {
   color-scheme: light dark;
   --background: #ffffff;
@@ -60,7 +60,7 @@
   }
 }
 
-/* vùng kéo cửa sổ khi ẩn thanh tiêu đề */
+/* window drag area, since the title bar is hidden */
 .drag {
   -webkit-app-region: drag;
 }
@@ -68,14 +68,14 @@
 .drag input {
   -webkit-app-region: no-drag;
 }
-/* hộp thoại và menu nằm đè lên vùng kéo phải bấm được */
+/* dialogs and menus on top of the drag area must stay clickable */
 .no-drag,
 [role='dialog'],
 [role='menu'] {
   -webkit-app-region: no-drag;
 }
 
-/* nội dung markdown trong câu trả lời */
+/* markdown content in replies */
 .markdown {
   line-height: 1.65;
   overflow-wrap: anywhere;

@@ -5,8 +5,10 @@ import { createZstdDecompress } from 'node:zlib';
 const CHUNK = 256 * 1024;
 const MAX_LINE = 8 * 1024 * 1024;
 
-/** Nội dung file theo từng khúc, tự giải nén nếu là `.zst`. */
-async function* readChunks(file: string): AsyncGenerator<Buffer> {
+/**
+ * File content in chunks starting at byte `from`, decompressing `.zst` files (which ignore `from`).
+ */
+async function* readChunks(file: string, from: number): AsyncGenerator<Buffer> {
   if (file.endsWith('.zst')) {
     const source = createReadStream(file);
     const unzip = createZstdDecompress();
@@ -21,9 +23,10 @@ async function* readChunks(file: string): AsyncGenerator<Buffer> {
   const handle = await open(file, 'r');
   try {
     const chunk = Buffer.alloc(CHUNK);
-    for (;;) {
-      const { bytesRead } = await handle.read(chunk, 0, CHUNK);
+    for (let position = from; ;) {
+      const { bytesRead } = await handle.read(chunk, 0, CHUNK, position);
       if (bytesRead === 0) return;
+      position += bytesRead;
       yield chunk.subarray(0, bytesRead);
     }
   } finally {
@@ -32,13 +35,18 @@ async function* readChunks(file: string): AsyncGenerator<Buffer> {
 }
 
 /**
- * Đọc file từng dòng, không nạp cả file vào bộ nhớ. Dòng dài quá `maxLine` bị bỏ qua.
- * `file` phải là đường dẫn đã qua `resolveAllowed`.
+ * Reads a file line by line without loading all of it. Lines longer than `maxLine` are skipped.
+ * `file` must have gone through `resolveAllowed`. If `from` is not 0, the first line may be cut
+ * off.
  */
-export async function* readLines(file: string, maxLine = MAX_LINE): AsyncGenerator<string> {
+export async function* readLines(
+  file: string,
+  maxLine = MAX_LINE,
+  from = 0
+): AsyncGenerator<string> {
   let parts: Buffer[] = [];
   let length = 0;
-  // cắt theo byte xuống dòng rồi mới giải mã, để ký tự UTF-8 không bị đứt đôi giữa hai lần đọc
+  // split on newline bytes before decoding, so a UTF-8 character is never cut between two reads
   const keep = (piece: Buffer) => {
     length += piece.length;
     if (length > maxLine) parts = [];
@@ -50,7 +58,7 @@ export async function* readLines(file: string, maxLine = MAX_LINE): AsyncGenerat
     length = 0;
     return line;
   };
-  for await (const data of readChunks(file)) {
+  for await (const data of readChunks(file, from)) {
     let start = 0;
     for (let end = data.indexOf(10); end >= 0; end = data.indexOf(10, start)) {
       keep(data.subarray(start, end));

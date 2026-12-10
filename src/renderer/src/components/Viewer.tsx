@@ -1,9 +1,10 @@
+import { t } from '../../../shared/i18n';
 import { ChevronRight, Pencil, Trash2, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { TConversation, TMessage } from '../../../shared/types';
 import { groupTools } from '../lib/group';
 import { useVisible } from '../lib/useVisible';
-import { errorText, formatSize } from '../lib/utils';
+import { errorText, formatSize, shortDate } from '../lib/utils';
 import { Markdown } from './Markdown';
 import { Button } from './ui/button';
 
@@ -30,7 +31,7 @@ export function Viewer({
     window.api.readMessages(profileId, projectId, id, offset).then(
       (page) => {
         if (stale) return;
-        // trang đầu thì thay, trang sau thì nối thêm
+        // the first page replaces, later pages append
         setMessages((old) => (offset === 0 ? page.messages : [...old, ...page.messages]));
         setNextOffset(page.nextOffset);
         setLoading(false);
@@ -60,26 +61,33 @@ export function Viewer({
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold">{conversation.title}</h1>
           <p className="truncate text-xs text-muted-foreground" title={conversation.project}>
-            {conversation.project} · {conversation.messages} tin nhắn ·{' '}
+            {conversation.project} · {t('Tạo', 'Created')} {shortDate(conversation.createdAt)} ·{' '}
+            {t('Sửa', 'Modified')} {shortDate(conversation.updatedAt)} ·{' '}
             {formatSize(conversation.bytes)}
           </p>
         </div>
         {readOnly ? (
           <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-            Chỉ xem
+            {t('Chỉ xem', 'Read-only')}
           </span>
         ) : (
           <>
             <Button
               variant="ghost"
               size="icon"
-              title="Đổi tên"
-              aria-label="Đổi tên"
+              title={t('Đổi tên', 'Rename')}
+              aria-label={t('Đổi tên', 'Rename')}
               onClick={onRename}
             >
               <Pencil className="size-4" />
             </Button>
-            <Button variant="ghost" size="icon" title="Xoá" aria-label="Xoá" onClick={onDelete}>
+            <Button
+              variant="ghost"
+              size="icon"
+              title={t('Xoá', 'Delete')}
+              aria-label={t('Xoá', 'Delete')}
+              onClick={onDelete}
+            >
               <Trash2 className="size-4 text-destructive" />
             </Button>
           </>
@@ -104,7 +112,8 @@ export function Viewer({
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 select-none">
                   <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
                   <Wrench className="size-3.5" />
-                  Đã dùng {block.names.length} tool
+                  {t('Đã dùng', 'Used')} {block.names.length} tool
+                  {block.names.length > 1 && t('', 's')}
                 </summary>
                 <ul className="mt-1 ml-5 border-l pl-3 font-mono text-xs leading-6">
                   {block.names.map((name, j) => (
@@ -115,9 +124,13 @@ export function Viewer({
             );
           })}
           {error && <p className="text-destructive">{error}</p>}
-          {loading && <p className="text-center text-muted-foreground">Đang đọc…</p>}
+          {loading && (
+            <p className="text-center text-muted-foreground">{t('Đang đọc…', 'Loading…')}</p>
+          )}
           {!loading && !error && messages.length === 0 && (
-            <p className="text-center text-muted-foreground">Conversation này không có tin nhắn.</p>
+            <p className="text-center text-muted-foreground">
+              {t('Conversation này không có tin nhắn.', 'This conversation has no messages.')}
+            </p>
           )}
           <div ref={more} />
         </div>

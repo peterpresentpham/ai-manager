@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import type { TMessage, TMessagePage } from '../../../shared/types';
 import { readLines } from './lines';
 import { locate } from './locate';
@@ -6,9 +7,11 @@ const PAGE_SIZE = 100;
 const MAX_TEXT = 20_000;
 
 const cut = (text: string) =>
-  text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n… (đã cắt bớt)` : text;
+  text.length > MAX_TEXT
+    ? `${text.slice(0, MAX_TEXT)}\n… ${t('(đã cắt bớt)', '(truncated)')}`
+    : text;
 
-/** Các mục hiển thị của một dòng trong file: chữ người dùng gõ, chữ Claude trả lời, tên tool đã gọi. */
+/** Items to display for one line of the file: user text, Claude replies, names of tools called. */
 export function messagesOf(line: string): TMessage[] {
   let record;
   try {
@@ -35,13 +38,13 @@ export function messagesOf(line: string): TMessage[] {
     if (block?.type === 'tool_use' && typeof block.name === 'string')
       return [{ role: 'tool', text: block.name }];
     if (block?.type !== 'text' || typeof block.text !== 'string' || !block.text.trim()) return [];
-    // nội dung hệ thống chèn vào phía người dùng bắt đầu bằng thẻ
+    // system content injected on the user side starts with a tag
     if (role === 'user' && block.text.trimStart().startsWith('<')) return [];
     return [{ role, text: cut(block.text) }];
   });
 }
 
-/** Một trang nội dung, bắt đầu từ mục thứ `offset`. `root` là thư mục profile đã được cho phép. */
+/** One page of content starting at item `offset`. `root` is an allowed profile folder. */
 export async function readMessages(
   root: string,
   projectId: unknown,
@@ -49,7 +52,7 @@ export async function readMessages(
   offset: unknown
 ): Promise<TMessagePage> {
   if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0)
-    throw new Error('Vị trí không hợp lệ');
+    throw new Error(t('Vị trí không hợp lệ', 'Invalid position'));
   const { file } = await locate(root, projectId, conversationId);
 
   const messages: TMessage[] = [];
@@ -57,7 +60,7 @@ export async function readMessages(
   for await (const line of readLines(file)) {
     for (const message of messagesOf(line)) {
       if (index++ < offset) continue;
-      // gặp mục thứ PAGE_SIZE + 1 thì biết còn trang sau
+      // reaching item PAGE_SIZE + 1 means there is another page
       if (messages.length === PAGE_SIZE) return { messages, nextOffset: offset + PAGE_SIZE };
       messages.push(message);
     }

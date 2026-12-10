@@ -2,7 +2,7 @@ import { lstat, stat } from 'node:fs/promises';
 import { resolveAllowed } from '../../security/paths';
 import { locate } from './locate';
 
-/** File được ghi trong khoảng này thì coi như conversation có thể đang mở. */
+/** A file written within this window means the conversation may be open. */
 const ACTIVE_MS = 5 * 60 * 1000;
 
 export async function isRecentlyActive(
@@ -15,8 +15,8 @@ export async function isRecentlyActive(
 }
 
 /**
- * Đưa conversation vào Thùng rác: file `.jsonl` và thư mục phụ cùng tên (nếu có).
- * `trash` lỗi thì báo lỗi, không bao giờ chuyển sang xoá hẳn.
+ * Moves a conversation to the Trash: the `.jsonl` file and its folder of the same name, if any.
+ * If `trash` fails the error is reported; it never falls back to permanent deletion.
  */
 export async function removeConversation(
   root: string,
@@ -27,7 +27,8 @@ export async function removeConversation(
   const { file } = await locate(root, projectId, conversationId);
   const sidecar = file.slice(0, -'.jsonl'.length);
   const info = await lstat(sidecar).catch(() => null);
-  // thư mục phụ đi trước: nếu lỗi giữa chừng, conversation vẫn còn trong danh sách để xoá lại
+  // the folder goes first: if something fails midway, the conversation stays listed and can be
+  // deleted again
   if (info?.isDirectory()) await trash(await resolveAllowed([root], sidecar));
   await trash(file);
 }

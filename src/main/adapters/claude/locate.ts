@@ -1,21 +1,23 @@
+import { t } from '../../../shared/i18n';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { resolveAllowed } from '../../security/paths';
 
-/** Id từ giao diện phải là một tên đơn, không chứa dấu phân cách đường dẫn. */
+/** An id from the UI must be a plain name without path separators. */
 function assertName(id: unknown): asserts id is string {
   if (typeof id !== 'string' || !/^[A-Za-z0-9._-]+$/.test(id) || id === '.' || id === '..') {
-    throw new Error('Id không hợp lệ');
+    throw new Error(t('Id không hợp lệ', 'Invalid id'));
   }
 }
 
-/** File của một conversation trong thư mục profile `root` đã được cho phép. */
+/** The file of a conversation inside the allowed profile folder `root`. */
 export async function locate(root: string, projectId: unknown, conversationId: unknown) {
   assertName(projectId);
   assertName(conversationId);
   const named = path.join(root, 'projects', projectId, `${conversationId}.jsonl`);
-  // symlink có thể trỏ sang file khác, sửa hoặc xoá theo nó là nhầm đối tượng
-  if (!(await lstat(named)).isFile()) throw new Error('Đây không phải file conversation');
+  // a symlink may point to another file; editing or deleting through it hits the wrong target
+  if (!(await lstat(named)).isFile())
+    throw new Error(t('Đây không phải file conversation', 'This is not a conversation file'));
   const file = await resolveAllowed([root], named);
   return { file, conversationId };
 }

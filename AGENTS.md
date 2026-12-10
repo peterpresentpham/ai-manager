@@ -17,6 +17,12 @@ Claude Code and Codex. Reply to the user in Vietnamese.
 - `src/shared/`: shared types.
 - `docs/PLAN.md`: plan and deferred work.
 
+Every text the user sees goes through `t('Vietnamese', 'English')` from `src/shared/i18n.ts`.
+
+## Code comments
+
+- Write all comments in the codebase in English.
+
 ## Security rules
 
 - Only read folders the user has explicitly chosen. Every path must go through `resolveAllowed` in
@@ -32,6 +38,7 @@ Claude Code and Codex. Reply to the user in Vietnamese.
 
 ## Commits
 
+- Write commit messages and branch names in English.
 - When asked to commit with no further instructions, stage all changes (`git add -A`) and put them in
   **a single commit**.
 - If the user says otherwise (only some files, several commits, …), follow that instead.

@@ -1,14 +1,19 @@
+import { t } from '../../shared/i18n';
 import { FolderPlus, MessageSquare } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { TApi, TConversation, TProfile } from '../../shared/types';
+import { ColumnResizer } from './components/ColumnResizer';
 import { Config } from './components/Config';
+import { LanguageSwitch } from './components/LanguageSwitch';
 import { ConversationList } from './components/ConversationList';
 import { RemoveProfileDialog } from './components/RemoveProfileDialog';
 import { RenameDialog } from './components/RenameDialog';
-import { Sidebar, type TSection } from './components/Sidebar';
+import { SECTIONS_OF, Sidebar, type TSection } from './components/Sidebar';
 import { Button } from './components/ui/button';
 import { Viewer } from './components/Viewer';
+import { useColumnWidth } from './lib/useColumnWidth';
 import { useConfig } from './lib/useConfig';
+import { useStoredState } from './lib/useStoredState';
 import { errorText, keyOf, projectName } from './lib/utils';
 
 declare global {
@@ -22,12 +27,15 @@ export function App() {
   const [conversations, setConversations] = useState<TConversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [section, setSection] = useState<TSection>('conversations');
-  const [chosenProfile, setChosenProfile] = useState('');
-  const [chosenProject, setChosenProject] = useState('');
-  const [selectedKey, setSelectedKey] = useState('');
+  // the current view is kept for the next launch
+  const [section, setSection] = useStoredState<TSection>('section', 'conversations');
+  const [chosenProfile, setChosenProfile] = useStoredState<string>('profile', '');
+  const [chosenProject, setChosenProject] = useStoredState<string>('project', '');
+  const [selectedKey, setSelectedKey] = useStoredState<string>('conversation', '');
   const [renaming, setRenaming] = useState<TConversation | null>(null);
   const [removing, setRemoving] = useState<TProfile | null>(null);
+  const sidebar = useColumnWidth('sidebarWidth', 220, 180, 360);
+  const list = useColumnWidth('listWidth', 300, 240, 520);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -59,7 +67,7 @@ export function App() {
     );
   }, [reload]);
 
-  // thư mục vừa thêm được chọn luôn
+  // a newly added folder gets selected
   function addProfile() {
     void changeProfiles(async () => {
       const next = await window.api.addProfile();
@@ -70,13 +78,9 @@ export function App() {
   }
 
   const profile = profiles?.find((p) => p.id === chosenProfile) ?? profiles?.[0];
-  // Codex chỉ xem conversation: không đọc cấu hình, không đổi tên, không xoá
+  // Codex is read-only in this app: no rename, no delete
   const readOnly = profile?.kind === 'codex';
-  const {
-    config,
-    error: configError,
-    reload: reloadConfig,
-  } = useConfig(profile && !readOnly ? profile.id : '');
+  const { config, error: configError, reload: reloadConfig } = useConfig(profile?.id ?? '');
 
   async function remove(c: TConversation) {
     try {
@@ -95,41 +99,50 @@ export function App() {
       </div>
     );
 
-  // profile là undefined khi chưa cho phép thư mục nào
+  // profile is undefined when no folder has been allowed yet
   if (!profile) {
     return (
       <div className="drag flex h-screen flex-col items-center justify-center gap-3 text-center">
         <FolderPlus className="size-10 text-muted-foreground" />
-        <h1 className="text-base font-semibold">Chưa cho phép thư mục nào</h1>
+        <h1 className="text-base font-semibold">
+          {t('Chưa cho phép thư mục nào', 'No folder allowed yet')}
+        </h1>
         <p className="max-w-sm text-muted-foreground">
-          App chỉ đọc những thư mục bạn tự chọn. Trong hộp thoại, nhấn Cmd+Shift+G để gõ đường dẫn,
-          ví dụ ~/.claude (Claude Code) hoặc ~/.codex (Codex).
+          {t(
+            'App chỉ đọc những thư mục bạn tự chọn. Trong hộp thoại, nhấn Cmd+Shift+G để gõ đường dẫn, ví dụ ~/.claude (Claude Code) hoặc ~/.codex (Codex).',
+            'The app only reads folders you choose. In the dialog, press Cmd+Shift+G to type a path, for example ~/.claude (Claude Code) or ~/.codex (Codex).'
+          )}
         </p>
-        <Button onClick={addProfile}>Thêm thư mục</Button>
+        <Button onClick={addProfile}>{t('Thêm thư mục', 'Add folder')}</Button>
+        <div className="w-52">
+          <LanguageSwitch />
+        </div>
         {error && <p className="text-destructive">{error}</p>}
       </div>
     );
   }
 
-  // chỉ hiện dữ liệu của tài khoản đang chọn
+  // only show data of the selected account
   const own = conversations.filter((c) => c.profileId === profile.id);
   const projects = [...new Set(own.map((c) => c.project))].sort((a, b) =>
     projectName(a).localeCompare(projectName(b))
   );
-  // dự án đang chọn không còn conversation nào thì hiện tất cả
+  // if the selected project has no conversations left, show all
   const project = projects.includes(chosenProject) ? chosenProject : '';
   const shown = own.filter((c) => !project || c.project === project);
   const selected = own.find((c) => keyOf(c) === selectedKey);
-  const current: TSection = readOnly ? 'conversations' : section;
+  // if the open section does not exist for this tool, go back to the conversation list
+  const current: TSection = SECTIONS_OF[profile.kind].includes(section) ? section : 'conversations';
+
+  // in a narrow window the first two columns shrink to their minimum so the last one has room
+  const column = ({ min, width }: { min: number; width: number }) => `minmax(${min}px, ${width}px)`;
+  const columns =
+    current === 'conversations'
+      ? `${column(sidebar)} ${column(list)} minmax(400px, 1fr)`
+      : `${column(sidebar)} minmax(400px, 1fr)`;
 
   return (
-    <div
-      className={
-        current === 'conversations'
-          ? 'grid h-screen grid-cols-[220px_300px_minmax(0,1fr)] grid-rows-1'
-          : 'grid h-screen grid-cols-[220px_minmax(0,1fr)] grid-rows-1'
-      }
-    >
+    <div className="relative grid h-screen grid-rows-1" style={{ gridTemplateColumns: columns }}>
       <Sidebar
         profiles={profiles}
         profile={profile}
@@ -192,10 +205,19 @@ export function App() {
           ) : (
             <div className="drag flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <MessageSquare className="size-8" />
-              Chọn một conversation để xem
+              {t('Chọn một conversation để xem', 'Select a conversation to view')}
             </div>
           )}
         </>
+      )}
+
+      <ColumnResizer index={0} label={t('Độ rộng thanh bên', 'Sidebar width')} column={sidebar} />
+      {current === 'conversations' && (
+        <ColumnResizer
+          index={1}
+          label={t('Độ rộng danh sách conversation', 'Conversation list width')}
+          column={list}
+        />
       )}
 
       {renaming && (
@@ -219,7 +241,7 @@ export function App() {
         >
           <p className="text-destructive">{error}</p>
           <Button variant="outline" className="mt-2" onClick={() => setError('')}>
-            Đóng
+            {t('Đóng', 'Close')}
           </Button>
         </div>
       )}

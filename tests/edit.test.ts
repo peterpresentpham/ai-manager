@@ -27,7 +27,7 @@ beforeEach(async () => {
   project = path.join(root, 'projects', '-app');
   file = path.join(project, 'a.jsonl');
   await mkdir(project, { recursive: true });
-  // cố ý không có xuống dòng ở cuối
+  // deliberately no trailing newline
   await writeFile(file, original);
 });
 

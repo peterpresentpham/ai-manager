@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
 
-// Bản build chạy từ file:// nên CSP phải nằm trong HTML. Bản dev nhận CSP từ main process.
+// The built app runs from file://, so the CSP has to be in the HTML. In dev the main process sends
+// it.
 const productionCsp: Plugin = {
   name: 'production-csp',
   apply: 'build',
@@ -12,7 +13,7 @@ const productionCsp: Plugin = {
       tag: 'meta',
       attrs: {
         'http-equiv': 'Content-Security-Policy',
-        // Radix đặt vị trí menu và hộp thoại bằng style inline
+        // Radix positions menus and dialogs with inline styles
         content:
           "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'",
       },
