@@ -76,6 +76,7 @@ async function readConversation(
       bytes: info.size,
       createdAt: summary.createdAt ?? info.birthtimeMs,
       updatedAt: info.mtimeMs,
+      expiresAt: null,
     };
   } catch {
     return null; // the file was just deleted, is broken or cannot be read
@@ -115,6 +116,11 @@ async function locate(root: string, folder: unknown, id: unknown): Promise<strin
     if (info?.isFile()) return resolveAllowed([root], named);
   }
   throw new Error(t('Không tìm thấy file conversation', 'Conversation file not found'));
+}
+
+/** Every item of a session, in order. */
+export async function* allMessages(root: string, folder: unknown, id: unknown) {
+  for await (const line of readLines(await locate(root, folder, id))) yield* messagesOf(line);
 }
 
 export async function readMessages(

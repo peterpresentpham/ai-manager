@@ -3,3 +3,4 @@ out/
 claude-test/
 references/
 .eslintcache
+release/

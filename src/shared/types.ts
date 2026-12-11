@@ -19,6 +19,8 @@ export type TConversation = {
   createdAt: number;
   /** Last time the file was written. */
   updatedAt: number;
+  /** When the tool may delete it on its own. `null` when it never does or this is unknown. */
+  expiresAt: number | null;
 };
 
 export type TMessage = {
@@ -40,7 +42,21 @@ export type TMessagePage = {
 export type TSettingValue =
   string | number | boolean | string[] | { name: string; value: string }[];
 
+/** An agent or a skill. */
+export type TExtension = {
+  name: string;
+  description: string;
+  /** Where it comes from: installed by the user, claude.ai or a plugin. */
+  source: string;
+  /** Real location of the file. */
+  path: string;
+  /** Markdown content. `null` when it links outside the profile and has not been allowed. */
+  body: string | null;
+};
+
 export type TConfig = {
+  agents: TExtension[];
+  skills: TExtension[];
   /** Full content of each settings file as JSON, secrets masked. */
   settingsFiles: { file: string; json: string }[];
   /**
@@ -68,6 +84,9 @@ export type TConfig = {
   needsHomeState: boolean;
 };
 
+/** Points at one conversation of a profile. The title is only shown in dialogs and file names. */
+export type TRef = { projectId: string; id: string; title: string };
+
 /** What the UI can call. The UI only sends ids, never paths. */
 export type TApi = {
   /** Language for dialogs and error messages from main. */
@@ -80,6 +99,8 @@ export type TApi = {
   readConfig(profileId: string): Promise<TConfig>;
   /** Asks the user whether `~/.claude.json` may be read. */
   allowHomeState(): Promise<void>;
+  /** Asks the user whether the files linked from agents and skills may be read. */
+  allowLinks(profileId: string): Promise<void>;
   readMessages(
     profileId: string,
     projectId: string,
@@ -92,11 +113,10 @@ export type TApi = {
     conversationId: string,
     title: string
   ): Promise<void>;
-  /** Asks for confirmation then moves to the Trash. Returns `false` if the user cancels. */
-  deleteConversation(
-    profileId: string,
-    projectId: string,
-    conversationId: string,
-    title: string
-  ): Promise<boolean>;
+  /** Asks for confirmation then moves to the Trash. Returns `false` if nothing was deleted. */
+  deleteConversations(profileId: string, refs: TRef[]): Promise<boolean>;
+  /** Asks for a folder, then writes one Markdown file per conversation into it. */
+  exportConversations(profileId: string, refs: TRef[]): Promise<boolean>;
+  /** Asks, then restarts the auto-delete countdown. Returns `false` if nothing changed. */
+  extendConversations(profileId: string, refs: TRef[]): Promise<boolean>;
 };

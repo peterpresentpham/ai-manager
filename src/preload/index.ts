@@ -9,12 +9,17 @@ const api: TApi = {
   listConversations: () => ipcRenderer.invoke('conversations:list'),
   readConfig: (profileId) => ipcRenderer.invoke('config:read', profileId),
   allowHomeState: () => ipcRenderer.invoke('config:allow-home-state'),
+  allowLinks: (profileId) => ipcRenderer.invoke('config:allow-links', profileId),
   readMessages: (profileId, projectId, conversationId, offset) =>
     ipcRenderer.invoke('conversations:read', profileId, projectId, conversationId, offset),
   renameConversation: (profileId, projectId, conversationId, title) =>
     ipcRenderer.invoke('conversations:rename', profileId, projectId, conversationId, title),
-  deleteConversation: (profileId, projectId, conversationId, title) =>
-    ipcRenderer.invoke('conversations:delete', profileId, projectId, conversationId, title),
+  deleteConversations: (profileId, refs) =>
+    ipcRenderer.invoke('conversations:delete', profileId, refs),
+  exportConversations: (profileId, refs) =>
+    ipcRenderer.invoke('conversations:export', profileId, refs),
+  extendConversations: (profileId, refs) =>
+    ipcRenderer.invoke('conversations:extend', profileId, refs),
 };
 
 contextBridge.exposeInMainWorld('api', api);

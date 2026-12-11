@@ -44,6 +44,12 @@ export function messagesOf(line: string): TMessage[] {
   });
 }
 
+/** Every item of a conversation, in order. */
+export async function* allMessages(root: string, projectId: unknown, conversationId: unknown) {
+  const { file } = await locate(root, projectId, conversationId);
+  for await (const line of readLines(file)) yield* messagesOf(line);
+}
+
 /** One page of content starting at item `offset`. `root` is an allowed profile folder. */
 export async function readMessages(
   root: string,

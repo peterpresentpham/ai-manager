@@ -28,6 +28,8 @@ const toProfile = (dir: string): TProfile => ({
 export class ProfileStore {
   private dirs: string[] = [];
   private homeStateAllowed = false;
+  /** Files outside a profile that the user allowed, by profile folder. */
+  private links: Record<string, string[]> = {};
 
   constructor(
     private readonly file: string,
@@ -37,8 +39,18 @@ export class ProfileStore {
   async load(): Promise<void> {
     try {
       const raw: unknown = JSON.parse(await readFile(this.file, 'utf8'));
-      const { dirs, homeState } = raw as { dirs?: unknown; homeState?: unknown };
+      const { dirs, homeState, links } = raw as {
+        dirs?: unknown;
+        homeState?: unknown;
+        links?: Record<string, unknown>;
+      };
       this.homeStateAllowed = homeState === true;
+      this.links = Object.fromEntries(
+        Object.entries(links ?? {}).map(([dir, files]) => [
+          dir,
+          Array.isArray(files) ? files.filter((f): f is string => typeof f === 'string') : [],
+        ])
+      );
       this.dirs = Array.isArray(dirs)
         ? dirs.filter((d): d is string => typeof d === 'string' && path.isAbsolute(d))
         : [];
@@ -46,6 +58,7 @@ export class ProfileStore {
       // missing or broken file: allow nothing
       this.dirs = [];
       this.homeStateAllowed = false;
+      this.links = {};
     }
   }
 
@@ -62,6 +75,15 @@ export class ProfileStore {
 
   async allowHomeState(): Promise<void> {
     await this.save(this.dirs, true);
+  }
+
+  linkedFiles(dir: string): string[] {
+    return this.links[dir] ?? [];
+  }
+
+  async allowLinks(dir: string, files: string[]): Promise<void> {
+    const merged = [...new Set([...this.linkedFiles(dir), ...files])];
+    await this.save(this.dirs, this.homeStateAllowed, { ...this.links, [dir]: merged });
   }
 
   list(): TProfile[] {
@@ -93,19 +115,26 @@ export class ProfileStore {
     const removed = this.dirs.find((d) => idOf(d) === id);
     // removing ~/.claude also removes access to ~/.claude.json
     const wasDefault = removed === path.join(await realpath(this.homeDir), '.claude');
+    const links = Object.fromEntries(Object.entries(this.links).filter(([d]) => d !== removed));
     await this.save(
       this.dirs.filter((d) => d !== removed),
-      this.homeStateAllowed && !wasDefault
+      this.homeStateAllowed && !wasDefault,
+      links
     );
     return this.list();
   }
 
-  private async save(dirs: string[], homeState = this.homeStateAllowed): Promise<void> {
+  private async save(
+    dirs: string[],
+    homeState = this.homeStateAllowed,
+    links = this.links
+  ): Promise<void> {
     await mkdir(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.tmp`;
-    await writeFile(tmp, JSON.stringify({ dirs, homeState }, null, 2));
+    await writeFile(tmp, JSON.stringify({ dirs, homeState, links }, null, 2));
     await rename(tmp, this.file);
     this.dirs = dirs;
     this.homeStateAllowed = homeState;
+    this.links = links;
   }
 }

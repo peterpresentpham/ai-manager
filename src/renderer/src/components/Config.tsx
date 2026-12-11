@@ -3,6 +3,7 @@ import { RotateCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TConfig, TProfile } from '../../../shared/types';
 import { useStoredState } from '../lib/useStoredState';
+import { Extensions } from './Extensions';
 import { Settings } from './Settings';
 import { SECTIONS, type TSection } from './Sidebar';
 import { Button } from './ui/button';
@@ -73,7 +74,10 @@ function Card({
   );
 }
 
-function cards(section: Exclude<TSection, 'conversations' | 'settings'>, config: TConfig) {
+function cards(
+  section: Exclude<TSection, 'conversations' | 'settings' | 'agents' | 'skills'>,
+  config: TConfig
+) {
   switch (section) {
     case 'hooks':
       return config.hooks.map((h, i) => (
@@ -126,6 +130,7 @@ export function Config({
   error,
   onReload,
   onAllowHomeState,
+  onAllowLinks,
 }: {
   section: Exclude<TSection, 'conversations'>;
   profile: TProfile;
@@ -134,24 +139,29 @@ export function Config({
   error: string;
   onReload: () => void;
   onAllowHomeState: () => void;
+  onAllowLinks: () => void;
 }) {
   // remember the view mode across sections and restarts
   const [mode, setMode] = useStoredState<string>('settingsView', 'visual');
   const list = !config
     ? []
-    : section !== 'settings'
-      ? cards(section, config)
-      : config.settingsFiles.length
-        ? [
-            <Settings
-              key="settings"
-              settings={config.settings}
-              files={config.settingsFiles}
-              mode={mode}
-              onMode={setMode}
-            />,
-          ]
-        : [];
+    : section === 'agents' || section === 'skills'
+      ? config[section].length
+        ? [<Extensions key={section} items={config[section]} onAllow={onAllowLinks} />]
+        : []
+      : section !== 'settings'
+        ? cards(section, config)
+        : config.settingsFiles.length
+          ? [
+              <Settings
+                key="settings"
+                settings={config.settings}
+                files={config.settingsFiles}
+                mode={mode}
+                onMode={setMode}
+              />,
+            ]
+          : [];
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col">

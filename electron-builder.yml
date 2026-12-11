@@ -1,0 +1,15 @@
+# Builds the macOS installer with `pnpm dist`.
+appId: com.peterpresentpham.aimanager
+productName: AI Manager
+# only the compiled code goes into the app; package.json and runtime dependencies are added anyway
+files:
+  - out/**
+directories:
+  buildResources: build
+  output: release
+mac:
+  category: public.app-category.developer-tools
+  target: dmg
+  # ad-hoc signature: enough to run on this machine, and no certificate from the keychain is used
+  identity: '-'
+  hardenedRuntime: false

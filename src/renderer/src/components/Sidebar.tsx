@@ -1,13 +1,16 @@
 import { t } from '../../../shared/i18n';
 import {
+  Bot,
   Check,
   ChevronsUpDown,
   FolderPlus,
   MessageSquare,
   Plug,
   Puzzle,
+  Settings as Gear,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Webhook,
   X,
   type LucideIcon,
@@ -15,11 +18,12 @@ import {
 import { DropdownMenu } from 'radix-ui';
 import type { TProfile } from '../../../shared/types';
 import { cn, menuItem } from '../lib/utils';
-import { LanguageSwitch } from './LanguageSwitch';
 
 export const SECTIONS = {
   conversations: { label: 'Conversations', icon: MessageSquare },
   settings: { label: 'Settings', icon: SlidersHorizontal },
+  agents: { label: 'Agents', icon: Bot },
+  skills: { label: 'Skills', icon: Sparkles },
   hooks: { label: 'Hooks', icon: Webhook },
   mcp: { label: 'MCP', icon: Plug },
   plugins: { label: 'Plugins', icon: Puzzle },
@@ -27,6 +31,9 @@ export const SECTIONS = {
 } satisfies Record<string, { label: string; icon: LucideIcon }>;
 
 export type TSection = keyof typeof SECTIONS;
+
+/** A section of the selected account, or `app` for the settings of this app. */
+export type TPage = TSection | 'app';
 
 const KINDS = { claude: 'Claude Code', codex: 'Codex' };
 
@@ -48,11 +55,11 @@ export function Sidebar({
 }: {
   profiles: TProfile[];
   profile: TProfile;
-  section: TSection;
+  section: TPage;
   /** A missing count means that section has not finished loading. */
   counts: Partial<Record<TSection, number>>;
   onProfile: (id: string) => void;
-  onSection: (section: TSection) => void;
+  onSection: (section: TPage) => void;
   onAdd: () => void;
   onRemove: (profile: TProfile) => void;
 }) {
@@ -135,7 +142,18 @@ export function Sidebar({
       </nav>
 
       <div className="shrink-0 p-2">
-        <LanguageSwitch />
+        <button
+          type="button"
+          aria-current={section === 'app' || undefined}
+          onClick={() => onSection('app')}
+          className={cn(
+            'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left',
+            section === 'app' ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
+          )}
+        >
+          <Gear className="size-4 shrink-0" />
+          <span className="flex-1 truncate">{t('Cài đặt app', 'App settings')}</span>
+        </button>
       </div>
     </aside>
   );

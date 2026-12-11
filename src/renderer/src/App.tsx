@@ -2,13 +2,14 @@ import { t } from '../../shared/i18n';
 import { FolderPlus, MessageSquare } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { TApi, TConversation, TProfile } from '../../shared/types';
+import { AppSettings } from './components/AppSettings';
 import { ColumnResizer } from './components/ColumnResizer';
 import { Config } from './components/Config';
 import { LanguageSwitch } from './components/LanguageSwitch';
 import { ConversationList } from './components/ConversationList';
 import { RemoveProfileDialog } from './components/RemoveProfileDialog';
 import { RenameDialog } from './components/RenameDialog';
-import { SECTIONS_OF, Sidebar, type TSection } from './components/Sidebar';
+import { SECTIONS_OF, Sidebar, type TPage } from './components/Sidebar';
 import { Button } from './components/ui/button';
 import { Viewer } from './components/Viewer';
 import { useColumnWidth } from './lib/useColumnWidth';
@@ -28,7 +29,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   // the current view is kept for the next launch
-  const [section, setSection] = useStoredState<TSection>('section', 'conversations');
+  const [section, setSection] = useStoredState<TPage>('section', 'conversations');
   const [chosenProfile, setChosenProfile] = useStoredState<string>('profile', '');
   const [chosenProject, setChosenProject] = useStoredState<string>('project', '');
   const [selectedKey, setSelectedKey] = useStoredState<string>('conversation', '');
@@ -82,13 +83,22 @@ export function App() {
   const readOnly = profile?.kind === 'codex';
   const { config, error: configError, reload: reloadConfig } = useConfig(profile?.id ?? '');
 
-  async function remove(c: TConversation) {
+  /** Runs an action on conversations of the selected account, then reloads if files changed. */
+  async function act(
+    action: 'deleteConversations' | 'exportConversations' | 'extendConversations',
+    list: TConversation[]
+  ): Promise<boolean> {
     try {
       setError('');
-      if (await window.api.deleteConversation(c.profileId, c.projectId, c.id, c.title))
-        await reload();
+      const refs = list.map(({ projectId, id, title }) => ({ projectId, id, title }));
+      const done = await window.api[action](list[0].profileId, refs);
+      if (done && action !== 'exportConversations') await reload();
+      return done;
     } catch (e) {
       setError(errorText(e));
+      // some files may have changed before the error
+      await reload();
+      return false;
     }
   }
 
@@ -132,7 +142,8 @@ export function App() {
   const shown = own.filter((c) => !project || c.project === project);
   const selected = own.find((c) => keyOf(c) === selectedKey);
   // if the open section does not exist for this tool, go back to the conversation list
-  const current: TSection = SECTIONS_OF[profile.kind].includes(section) ? section : 'conversations';
+  const current: TPage =
+    section === 'app' || SECTIONS_OF[profile.kind].includes(section) ? section : 'conversations';
 
   // in a narrow window the first two columns shrink to their minimum so the last one has room
   const column = ({ min, width }: { min: number; width: number }) => `minmax(${min}px, ${width}px)`;
@@ -150,6 +161,8 @@ export function App() {
         counts={{
           conversations: loading ? undefined : own.length,
           settings: config?.settings.length,
+          agents: config?.agents.length,
+          skills: config?.skills.length,
           hooks: config?.hooks.length,
           mcp: config?.needsHomeState ? undefined : config?.mcp.length,
           plugins: config?.plugins.length,
@@ -164,7 +177,9 @@ export function App() {
         onRemove={setRemoving}
       />
 
-      {current !== 'conversations' ? (
+      {current === 'app' ? (
+        <AppSettings />
+      ) : current !== 'conversations' ? (
         <Config
           section={current}
           profile={profile}
@@ -173,6 +188,9 @@ export function App() {
           onReload={reloadConfig}
           onAllowHomeState={() =>
             void window.api.allowHomeState().then(reloadConfig, (e) => setError(errorText(e)))
+          }
+          onAllowLinks={() =>
+            void window.api.allowLinks(profile.id).then(reloadConfig, (e) => setError(errorText(e)))
           }
         />
       ) : (
@@ -188,7 +206,9 @@ export function App() {
             readOnly={readOnly}
             onSelect={(c) => setSelectedKey(keyOf(c))}
             onRename={setRenaming}
-            onDelete={(c) => void remove(c)}
+            onDelete={(list) => act('deleteConversations', list)}
+            onExport={(list) => act('exportConversations', list)}
+            onExtend={(list) => act('extendConversations', list)}
             onReload={() => {
               setError('');
               void reload();
@@ -200,7 +220,7 @@ export function App() {
               conversation={selected}
               readOnly={readOnly}
               onRename={() => setRenaming(selected)}
-              onDelete={() => void remove(selected)}
+              onDelete={() => void act('deleteConversations', [selected])}
             />
           ) : (
             <div className="drag flex flex-col items-center justify-center gap-2 text-muted-foreground">

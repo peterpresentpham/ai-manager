@@ -7,7 +7,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['out/**', 'references/**', 'claude-test/**'] },
+  { ignores: ['out/**', 'release/**', 'references/**', 'claude-test/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,

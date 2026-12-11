@@ -5,6 +5,9 @@ import type { TConversation, TProfile } from '../../../shared/types';
 import { resolveAllowed } from '../../security/paths';
 import { cached } from '../summaryCache';
 import { summarize, type TSummary } from './parse';
+import { retentionDays } from './retention';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 async function entries(root: string, dir: string) {
   try {
@@ -17,7 +20,8 @@ async function entries(root: string, dir: string) {
 async function readConversation(
   profile: TProfile,
   projectId: string,
-  name: string
+  name: string,
+  keepDays: number | null
 ): Promise<TConversation | null> {
   try {
     const file = await resolveAllowed(
@@ -37,6 +41,7 @@ async function readConversation(
       bytes: info.size,
       createdAt: summary.createdAt ?? info.birthtimeMs,
       updatedAt: info.mtimeMs,
+      expiresAt: keepDays === null ? null : info.mtimeMs + keepDays * DAY,
     };
   } catch {
     return null; // the file was just deleted or cannot be read
@@ -48,12 +53,13 @@ export async function listConversations(profiles: TProfile[]): Promise<TConversa
   const found: TConversation[] = [];
   for (const profile of profiles) {
     const projectsDir = path.join(profile.dir, 'projects');
+    const keepDays = await retentionDays(profile.dir);
     for (const project of await entries(profile.dir, projectsDir)) {
       if (!project.isDirectory()) continue;
       // read one at a time to avoid opening too many files at once
       for (const file of await entries(profile.dir, path.join(projectsDir, project.name))) {
         if (!file.isFile() || !file.name.endsWith('.jsonl')) continue;
-        const conversation = await readConversation(profile, project.name, file.name);
+        const conversation = await readConversation(profile, project.name, file.name, keepDays);
         if (conversation) found.push(conversation);
       }
     }

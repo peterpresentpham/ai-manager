@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { TConversation, TMessage } from '../../../shared/types';
 import { groupTools } from '../lib/group';
 import { useVisible } from '../lib/useVisible';
-import { errorText, formatSize, shortDate } from '../lib/utils';
+import { errorText, expiryWarning, formatSize, shortDate } from '../lib/utils';
 import { Markdown } from './Markdown';
 import { Button } from './ui/button';
 
@@ -25,6 +25,7 @@ export function Viewer({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const { profileId, projectId, id } = conversation;
+  const warning = expiryWarning(conversation);
 
   useEffect(() => {
     let stale = false;
@@ -66,6 +67,11 @@ export function Viewer({
             {formatSize(conversation.bytes)}
           </p>
         </div>
+        {warning && (
+          <span className="shrink-0 rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-400">
+            {warning}
+          </span>
+        )}
         {readOnly ? (
           <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
             {t('Chỉ xem', 'Read-only')}

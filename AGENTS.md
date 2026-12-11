@@ -7,6 +7,7 @@ Claude Code and Codex. Reply to the user in Vietnamese.
 
 - `pnpm dev`: run the app. Restart it after changing code in `src/main`.
 - `pnpm test`, `pnpm typecheck`, `pnpm eslint`, `pnpm format`
+- `pnpm dist`: build the `.dmg` into `release/`.
 
 ## Structure
 
@@ -25,7 +26,8 @@ Every text the user sees goes through `t('Vietnamese', 'English')` from `src/sha
 
 ## Security rules
 
-- Only read folders the user has explicitly chosen. Every path must go through `resolveAllowed` in
+- Only read folders the user has explicitly chosen (plus single files linked from them that the user
+  confirmed). Every path must go through `resolveAllowed` in
   `src/main/security/paths.ts`.
 - Never read login files (`.credentials.json`, `auth.json`, `*.key`). Mask secrets before sending data
   to the UI.

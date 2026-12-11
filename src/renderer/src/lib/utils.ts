@@ -1,4 +1,4 @@
-import { language } from '../../../shared/i18n';
+import { language, t } from '../../../shared/i18n';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { TConversation } from '../../../shared/types';
@@ -27,6 +27,20 @@ export function shortDate(time: number, now = new Date()): string {
   const two = (n: number) => String(n).padStart(2, '0');
   const day = `${two(date.getDate())}/${two(date.getMonth() + 1)}`;
   return sameYear ? day : `${day}/${date.getFullYear()}`;
+}
+
+const WARN_DAYS = 3;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Warning text when the conversation is about to be deleted by Claude Code, otherwise `null`. */
+export function expiryWarning(c: TConversation, now = Date.now()): string | null {
+  if (c.expiresAt === null) return null;
+  const days = Math.ceil((c.expiresAt - now) / DAY);
+  if (days > WARN_DAYS) return null;
+  // cleanup only runs when Claude Code starts, so an overdue file can still be there
+  if (days <= 0)
+    return t('Sẽ bị xoá khi Claude Code dọn dẹp', 'Will be deleted at the next cleanup');
+  return t(`Còn ${days} ngày sẽ bị xoá`, `Deleted in ${days} day${days > 1 ? 's' : ''}`);
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));

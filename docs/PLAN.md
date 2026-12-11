@@ -72,6 +72,9 @@ Mỗi pha chạy được và kiểm tra được trước khi sang pha sau.
 - Đổi tên: thêm 2 dòng `custom-title` và `agent-name`, không viết lại file.
   (Thay cho cách "ghi tạm rồi đổi tên" ở mục 6 của README.)
 - Xoá: hộp xác nhận, đưa file `.jsonl` và thư mục phụ cùng tên vào Thùng rác.
+- Hộp xác nhận ghi rõ sẽ xoá gì, giữ gì, khôi phục thế nào; mặc định xoá thêm `file-history/<id>` và
+  `session-env/<id>`, bỏ tick để giữ. Xong thì báo kết quả kèm đường dẫn gốc. Không sửa
+  `history.jsonl`, `paste-cache` vì dùng chung.
 - File vừa được ghi trong vài phút gần đây: cảnh báo conversation có thể đang mở.
 - **Xong khi:** khôi phục được từ Thùng rác và `claude --resume` đọc lại bình thường.
 
@@ -92,13 +95,37 @@ Mỗi pha chạy được và kiểm tra được trước khi sang pha sau.
 - Cấu hình: Settings, MCP, Plugins lấy từ `config.toml`; Permissions lấy từ `rules/*.rules` và mức tin cậy
   của dự án. Giá trị `env` và header của MCP không gửi lên giao diện. Dùng thư viện `smol-toml`.
 
+### Pha 7: Agents và Skills (chỉ xem, Claude Code)
+
+- Đọc `agents/*.md`, `skills/*/SKILL.md`, skill đồng bộ từ claude.ai và của plugin đã cài (không đọc
+  danh mục marketplace).
+- Link trỏ ra ngoài thư mục đã cho phép chỉ hiện tên; đọc nội dung sau khi người dùng xác nhận đúng
+  những file đó.
+
+### Pha 8: Cảnh báo sắp bị xoá
+
+- Hạn = lần ghi cuối + `cleanupPeriodDays` trong `settings.json` (mặc định 30). File hỏng hoặc giá trị
+  lạ thì không cảnh báo.
+- Báo khi còn từ 3 ngày trở xuống, kèm nút lọc riêng các conversation đó.
+
+### Pha 9: Chọn nhiều conversation
+
+- Nút "Chọn nhiều", hoặc giữ ⌘ / ⇧ khi bấm. Thao tác chỉ áp dụng cho mục đang nhìn thấy theo bộ lọc.
+- Xoá (hỏi một lần), xuất Markdown vào thư mục người dùng chọn (không ghi đè), gia hạn (đặt lại giờ
+  sửa file, không đổi nội dung). Codex chỉ xuất.
+
+### Pha 10: Đóng gói `.dmg`
+
+- `pnpm dist` dùng `electron-builder`, ký ad-hoc, không lấy chứng chỉ trong keychain, không đăng lên đâu.
+- Không tự cập nhật: build lại rồi kéo đè vào Applications.
+
 ### Để sau
 
 - **Tự tìm tài khoản** (đã bàn, chưa làm): nút "Thêm tài khoản" liệt kê các thư mục `.claude*`, `.codex` ngay
   trong home để người dùng tick chọn. Chỉ tìm khi bấm nút, chỉ xem tên thư mục, không mở file bên trong,
   chỉ cấp quyền cho mục được chọn. Cần sửa quy tắc bảo mật số 1 khi làm.
 - Import file export của ChatGPT bản web.
-- Tìm kiếm nội dung, đóng gói `.dmg`.
+- Tìm kiếm nội dung.
 
 ## Code tham khảo (`references/`)
 

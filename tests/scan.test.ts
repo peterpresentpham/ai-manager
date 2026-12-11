@@ -116,6 +116,35 @@ describe('listConversations', () => {
   });
 });
 
+describe('hạn tự xoá', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const keptDays = async () => {
+    const [c] = await listConversations([profile()]);
+    return c.expiresAt === null ? null : Math.round((c.expiresAt - c.updatedAt) / DAY);
+  };
+  const settings = (content: string) => writeFile(path.join(root, 'settings.json'), content);
+
+  beforeEach(() => write('a.jsonl', jsonl(user('hỏi'))));
+
+  it('mặc định 30 ngày khi không cấu hình', async () => {
+    expect(await keptDays()).toBe(30);
+    await settings('{}');
+    expect(await keptDays()).toBe(30);
+  });
+
+  it('theo cleanupPeriodDays', async () => {
+    await settings('{"cleanupPeriodDays": 14}');
+    expect(await keptDays()).toBe(14);
+  });
+
+  it('không đoán khi file hỏng hoặc giá trị lạ', async () => {
+    await settings('{');
+    expect(await keptDays()).toBeNull();
+    await settings('{"cleanupPeriodDays": "14"}');
+    expect(await keptDays()).toBeNull();
+  });
+});
+
 describe('readLines', () => {
   it('giữ nguyên chữ tiếng Việt ở file lớn và bỏ dòng quá dài', async () => {
     const file = path.join(tmp, 'big.txt');

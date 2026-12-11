@@ -76,6 +76,8 @@ function toMaskedJson(settings: Record<string, unknown>): string {
  */
 export async function readConfig(root: string, stateFile: string | null): Promise<TConfig> {
   const config: TConfig = {
+    agents: [],
+    skills: [],
     settingsFiles: [],
     settings: [],
     hooks: [],

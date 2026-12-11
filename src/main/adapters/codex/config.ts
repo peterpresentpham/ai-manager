@@ -122,6 +122,8 @@ function readRules(config: TConfig, file: string, text: string): void {
 /** Config of a Codex folder: `config.toml` and `rules/*.rules`. Read-only. */
 export async function readConfig(root: string): Promise<TConfig> {
   const config: TConfig = {
+    agents: [],
+    skills: [],
     settingsFiles: [],
     settings: [],
     hooks: [],
