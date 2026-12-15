@@ -65,6 +65,7 @@ Mỗi pha chạy được và kiểm tra được trước khi sang pha sau.
 ### Pha 3: Xem nội dung
 
 - Đọc theo trang. Hiện tin nhắn dạng chữ thuần, không render HTML từ nội dung.
+- Mở ra ở tin mới nhất như khung chat, cuộn lên để tải trang cũ hơn (mỗi trang 100 mục).
 - **Xong khi:** mở được conversation lớn nhất.
 
 ### Pha 4: Đổi tên và xoá
@@ -111,6 +112,8 @@ Mỗi pha chạy được và kiểm tra được trước khi sang pha sau.
 ### Pha 9: Chọn nhiều conversation
 
 - Nút "Chọn nhiều", hoặc giữ ⌘ / ⇧ khi bấm. Thao tác chỉ áp dụng cho mục đang nhìn thấy theo bộ lọc.
+- Khi đang xem một conversation: nút copy toàn bộ (Markdown) và nút xuất file. Bản copy và file xuất giữ
+  nguyên văn, chỉ màn hình mới cắt bớt tin nhắn quá dài.
 - Xoá (hỏi một lần), xuất Markdown vào thư mục người dùng chọn (không ghi đè), gia hạn (đặt lại giờ
   sửa file, không đổi nội dung). Codex chỉ xuất.
 

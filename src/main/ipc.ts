@@ -1,5 +1,12 @@
 import { setLanguage, t } from '../shared/i18n';
-import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import {
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  shell,
+  type IpcMainInvokeEvent,
+} from 'electron';
 import { readConfig } from './adapters/claude/config';
 import { readExtensions } from './adapters/claude/extensions';
 import { extendConversation } from './adapters/claude/extend';
@@ -9,7 +16,7 @@ import { listConversations } from './adapters/claude/scan';
 import * as codex from './adapters/codex';
 import { saveCache } from './adapters/summaryCache';
 import { deleteConversations } from './deleteConversation';
-import { exportConversations } from './exportConversations';
+import { exportConversations, toMarkdown } from './exportConversations';
 import type { ProfileStore } from './profiles/store';
 import { shortList, toRefs } from './refs';
 
@@ -93,10 +100,10 @@ export function registerIpc(profiles: ProfileStore, cacheFile: string): void {
     await saveCache(cacheFile).catch((e) => console.error('Không lưu được bộ nhớ đệm', e));
     return found.sort((a, b) => b.updatedAt - a.updatedAt);
   });
-  handle('conversations:read', (_win, profileId, projectId, conversationId, offset) => {
+  handle('conversations:read', (_win, profileId, projectId, conversationId, before) => {
     const { kind, dir } = profileOf(profileId);
     const read = kind === 'codex' ? codex.readMessages : readMessages;
-    return read(dir, projectId, conversationId, offset);
+    return read(dir, projectId, conversationId, before);
   });
 
   handle('conversations:rename', (_win, profileId, projectId, conversationId, title) =>
@@ -134,6 +141,14 @@ export function registerIpc(profiles: ProfileStore, cacheFile: string): void {
     });
     if (response === 1) await shell.openPath(target);
     return true;
+  });
+
+  // main writes the clipboard, so the whole conversation never has to be sent to the UI
+  handle('conversations:copy', async (_win, profileId, value) => {
+    const { kind, dir } = profileOf(profileId);
+    const [ref] = toRefs([value]);
+    const read = kind === 'codex' ? codex.allMessages : allMessages;
+    await clipboard.writeText(await toMarkdown(ref.title, read(dir, ref.projectId, ref.id)));
   });
 
   handle('conversations:extend', async (win, profileId, value) => {

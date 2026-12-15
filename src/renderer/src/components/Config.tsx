@@ -1,9 +1,11 @@
 import { t } from '../../../shared/i18n';
 import { RotateCw } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { TConfig, TProfile } from '../../../shared/types';
+import { searchConfig } from '../lib/search';
 import { useStoredState } from '../lib/useStoredState';
 import { Extensions } from './Extensions';
+import { SearchBox } from './SearchBox';
 import { Settings } from './Settings';
 import { SECTIONS, type TSection } from './Sidebar';
 import { Button } from './ui/button';
@@ -74,10 +76,40 @@ function Card({
   );
 }
 
-function cards(
-  section: Exclude<TSection, 'conversations' | 'settings' | 'agents' | 'skills'>,
-  config: TConfig
-) {
+type TCardSection = Exclude<TSection, 'conversations' | 'settings' | 'agents' | 'skills'>;
+
+const SEARCH_LABEL: Record<TCardSection, string> = {
+  hooks: t('Tìm theo sự kiện, lệnh', 'Search event, command'),
+  mcp: t('Tìm theo tên, lệnh, URL', 'Search name, command, URL'),
+  plugins: t('Tìm theo tên plugin', 'Search plugin name'),
+  permissions: t('Tìm theo quy tắc, allow/ask/deny', 'Search rule, allow/ask/deny'),
+};
+
+/** One section shown as cards, with a search field above them. */
+function CardList({ section, config }: { section: TCardSection; config: TConfig }) {
+  const [query, setQuery] = useState('');
+  const filtered = searchConfig(config, query);
+  const found = filtered[section];
+  return (
+    <div className="space-y-2">
+      <SearchBox
+        query={query}
+        onQuery={setQuery}
+        label={SEARCH_LABEL[section]}
+        found={found.length}
+        total={config[section].length}
+      />
+      {found.length === 0 && (
+        <p className="py-8 text-center text-muted-foreground">
+          {t('Không tìm thấy.', 'No matches.')}
+        </p>
+      )}
+      {cards(section, filtered)}
+    </div>
+  );
+}
+
+function cards(section: TCardSection, config: TConfig) {
   switch (section) {
     case 'hooks':
       return config.hooks.map((h, i) => (
@@ -147,14 +179,23 @@ export function Config({
     ? []
     : section === 'agents' || section === 'skills'
       ? config[section].length
-        ? [<Extensions key={section} items={config[section]} onAllow={onAllowLinks} />]
+        ? [
+            <Extensions
+              // search and page start over for another account or section
+              key={`${profile.id}-${section}`}
+              items={config[section]}
+              onAllow={onAllowLinks}
+            />,
+          ]
         : []
       : section !== 'settings'
-        ? cards(section, config)
+        ? config[section].length
+          ? [<CardList key={`${profile.id}-${section}`} section={section} config={config} />]
+          : []
         : config.settingsFiles.length
           ? [
               <Settings
-                key="settings"
+                key={`${profile.id}-settings`}
                 settings={config.settings}
                 files={config.settingsFiles}
                 mode={mode}

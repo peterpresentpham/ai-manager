@@ -4,10 +4,8 @@ import type { TMessage } from '../../../shared/types';
 const MAX_TEXT = 20_000;
 const MAX_TITLE = 160;
 
-const cut = (text: string) =>
-  text.length > MAX_TEXT
-    ? `${text.slice(0, MAX_TEXT)}\n… ${t('(đã cắt bớt)', '(truncated)')}`
-    : text;
+const cut = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max)}\n… ${t('(đã cắt bớt)', '(truncated)')}` : text;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function parseRecord(line: string): any {
@@ -27,8 +25,8 @@ function userText(text: string): string {
   return (request ? text.slice(request.index + request[0].length) : text).trim();
 }
 
-/** Items to display for one line of a rollout file. */
-export function messagesOf(line: string): TMessage[] {
+/** Items of one line of a rollout file. Texts longer than `max` are shortened. */
+export function messagesOf(line: string, max = MAX_TEXT): TMessage[] {
   const record = parseRecord(line);
   if (record?.type !== 'response_item') return [];
   const item = record.payload;
@@ -49,7 +47,7 @@ export function messagesOf(line: string): TMessage[] {
     .map((block: { text?: unknown }) => (typeof block?.text === 'string' ? block.text : ''))
     .map((text: string) => (role === 'user' ? userText(text) : text))
     .filter((text: string) => text.trim());
-  return texts.length ? [{ role, text: cut(texts.join('\n\n')) }] : [];
+  return texts.length ? [{ role, text: cut(texts.join('\n\n'), max) }] : [];
 }
 
 export type TSummary = {

@@ -1,6 +1,9 @@
 import { t } from '../../../shared/i18n';
 import { Tabs } from 'radix-ui';
+import { useState } from 'react';
 import type { TConfig, TSettingValue } from '../../../shared/types';
+import { matches, valueTexts } from '../lib/search';
+import { SearchBox } from './SearchBox';
 
 /** Friendly names and explanations of common settings. Others are shown by their raw key. */
 const KNOWN: Record<string, [label: string, help: string]> = {
@@ -158,14 +161,18 @@ function Value({ value }: { value: TSettingValue }) {
   );
 }
 
-function Visual({ settings }: { settings: TConfig['settings'] }) {
-  if (settings.length === 0)
+function Visual({ settings: all }: { settings: TConfig['settings'] }) {
+  const [query, setQuery] = useState('');
+  if (all.length === 0)
     return (
       <p className="py-8 text-center text-muted-foreground">
         {t('Không có mục nào.', 'Nothing here.')}
       </p>
     );
-  return [...new Set(settings.map((s) => s.file))].map((file) => (
+  const settings = all.filter(({ key, value }) =>
+    matches(query, key, ...(KNOWN[key] ?? []), ...valueTexts(value))
+  );
+  const sections = [...new Set(settings.map((s) => s.file))].map((file) => (
     <section key={file} className="pb-3">
       <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">{file}</h2>
       <div className="divide-y rounded-lg border">
@@ -192,6 +199,24 @@ function Visual({ settings }: { settings: TConfig['settings'] }) {
       </div>
     </section>
   ));
+  return (
+    <div className="space-y-3">
+      <SearchBox
+        query={query}
+        onQuery={setQuery}
+        label={t('Tìm theo tên mục, giá trị', 'Search setting, value')}
+        found={settings.length}
+        total={all.length}
+      />
+      {settings.length === 0 ? (
+        <p className="py-8 text-center text-muted-foreground">
+          {t('Không tìm thấy.', 'No matches.')}
+        </p>
+      ) : (
+        <div>{sections}</div>
+      )}
+    </div>
+  );
 }
 
 const tab =

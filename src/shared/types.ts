@@ -31,8 +31,8 @@ export type TMessage = {
 
 export type TMessagePage = {
   messages: TMessage[];
-  /** Where to load the next page from, `null` when there is none. */
-  nextOffset: number | null;
+  /** Pass it to load the older page, `null` when this one reaches the start. */
+  nextBefore: number | null;
 };
 
 /**
@@ -105,7 +105,7 @@ export type TApi = {
     profileId: string,
     projectId: string,
     conversationId: string,
-    offset: number
+    before: number | null
   ): Promise<TMessagePage>;
   renameConversation(
     profileId: string,
@@ -117,6 +117,8 @@ export type TApi = {
   deleteConversations(profileId: string, refs: TRef[]): Promise<boolean>;
   /** Asks for a folder, then writes one Markdown file per conversation into it. */
   exportConversations(profileId: string, refs: TRef[]): Promise<boolean>;
+  /** Puts the whole conversation on the clipboard as Markdown. */
+  copyConversation(profileId: string, ref: TRef): Promise<void>;
   /** Asks, then restarts the auto-delete countdown. Returns `false` if nothing changed. */
   extendConversations(profileId: string, refs: TRef[]): Promise<boolean>;
 };

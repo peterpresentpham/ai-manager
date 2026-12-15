@@ -76,20 +76,20 @@ describe('Codex', () => {
     ]);
 
     const first = found.find((c) => c.id === 'rollout-a')!;
-    expect((await readMessages(owner.dir, first.projectId, first.id, 0)).messages).toEqual([
+    expect((await readMessages(owner.dir, first.projectId, first.id, null)).messages).toEqual([
       { role: 'user', text: 'Sửa lỗi giúp' },
       { role: 'tool', text: 'exec_command' },
       { role: 'assistant', text: 'Đã sửa' },
     ]);
     const archived = found.find((c) => c.id === 'rollout-b')!;
     expect(
-      (await readMessages(owner.dir, archived.projectId, archived.id, 0)).messages
+      (await readMessages(owner.dir, archived.projectId, archived.id, null)).messages
     ).toHaveLength(1);
   });
 
   it('từ chối id ghép ra đường dẫn khác', async () => {
-    await expect(readMessages(root, '..', 'rollout-a', 0)).rejects.toThrow('Id không hợp lệ');
-    await expect(readMessages(root, 'archived_sessions', '../auth', 0)).rejects.toThrow(
+    await expect(readMessages(root, '..', 'rollout-a', null)).rejects.toThrow('Id không hợp lệ');
+    await expect(readMessages(root, 'archived_sessions', '../auth', null)).rejects.toThrow(
       'Id không hợp lệ'
     );
   });

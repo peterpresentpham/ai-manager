@@ -1,13 +1,13 @@
 import { t } from '../../../shared/i18n';
 import { lstat, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { TConversation, TMessage, TMessagePage, TProfile } from '../../../shared/types';
+import type { TConversation, TMessagePage, TProfile } from '../../../shared/types';
 import { resolveAllowed } from '../../security/paths';
 import { readLines } from '../claude/lines';
+import { pageBefore } from '../pageBefore';
 import { cached } from '../summaryCache';
 import { messagesOf, parseRecord, summarize, type TSummary } from './parse';
 
-const PAGE_SIZE = 100;
 const FILE = /^(rollout-[A-Za-z0-9._-]+?)\.jsonl(\.zst)?$/;
 /** `sessions.2026.09.09` is the folder `sessions/2026/09/09`. */
 const FOLDER = /^(archived_sessions|sessions\.\d{4}\.\d{2}\.\d{2})$/;
@@ -118,29 +118,19 @@ async function locate(root: string, folder: unknown, id: unknown): Promise<strin
   throw new Error(t('Không tìm thấy file conversation', 'Conversation file not found'));
 }
 
-/** Every item of a session, in order. */
+/** Every item of a session, in order and in full. */
 export async function* allMessages(root: string, folder: unknown, id: unknown) {
-  for await (const line of readLines(await locate(root, folder, id))) yield* messagesOf(line);
+  for await (const line of readLines(await locate(root, folder, id)))
+    yield* messagesOf(line, Infinity);
 }
 
 export async function readMessages(
   root: string,
   folder: unknown,
   id: unknown,
-  offset: unknown
+  before: unknown
 ): Promise<TMessagePage> {
-  if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0)
-    throw new Error(t('Vị trí không hợp lệ', 'Invalid position'));
-  const messages: TMessage[] = [];
-  let index = 0;
-  for await (const line of readLines(await locate(root, folder, id))) {
-    for (const message of messagesOf(line)) {
-      if (index++ < offset) continue;
-      if (messages.length === PAGE_SIZE) return { messages, nextOffset: offset + PAGE_SIZE };
-      messages.push(message);
-    }
-  }
-  return { messages, nextOffset: null };
+  return pageBefore(readLines(await locate(root, folder, id)), (line) => messagesOf(line), before);
 }
 
 export { readConfig } from './config';

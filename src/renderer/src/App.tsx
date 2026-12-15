@@ -221,6 +221,7 @@ export function App() {
               readOnly={readOnly}
               onRename={() => setRenaming(selected)}
               onDelete={() => void act('deleteConversations', [selected])}
+              onExport={() => void act('exportConversations', [selected])}
             />
           ) : (
             <div className="drag flex flex-col items-center justify-center gap-2 text-muted-foreground">

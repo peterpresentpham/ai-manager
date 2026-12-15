@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readMessages } from '../src/main/adapters/claude/messages';
+import { allMessages, readMessages } from '../src/main/adapters/claude/messages';
 
 let tmp: string;
 let root: string;
@@ -31,36 +31,47 @@ describe('readMessages', () => {
       { type: 'user', isMeta: true, message: { content: 'ẩn' } },
       { type: 'ai-title', aiTitle: 'ẩn' },
     ]);
-    expect(await readMessages(root, '-app', 'a', 0)).toEqual({
+    expect(await readMessages(root, '-app', 'a', null)).toEqual({
       messages: [
         { role: 'user', text: 'xin chào' },
         { role: 'assistant', text: 'chào bạn' },
         { role: 'tool', text: 'Bash' },
       ],
-      nextOffset: null,
+      nextBefore: null,
     });
   });
 
-  it('chia trang không mất và không lặp tin nhắn', async () => {
+  it('loads the newest page first, then older ones without losing or repeating', async () => {
     await save(
       Array.from({ length: 201 }, (_, i) => ({ type: 'user', message: { content: `câu ${i}` } }))
     );
     const all: string[] = [];
-    let offset: number | null = 0;
-    let pages = 0;
-    while (offset !== null) {
-      const page = await readMessages(root, '-app', 'a', offset);
-      all.push(...page.messages.map((m) => m.text));
-      offset = page.nextOffset;
-      pages++;
-    }
-    expect(pages).toBe(3);
+    const sizes: number[] = [];
+    let before: number | null = null;
+    do {
+      const page = await readMessages(root, '-app', 'a', before);
+      all.unshift(...page.messages.map((m) => m.text));
+      sizes.push(page.messages.length);
+      before = page.nextBefore;
+    } while (before !== null);
+    expect(sizes).toEqual([100, 100, 1]);
     expect(all).toEqual(Array.from({ length: 201 }, (_, i) => `câu ${i}`));
+    await expect(readMessages(root, '-app', 'a', -1)).rejects.toThrow();
+  });
+
+  it('shortens long texts on screen but keeps them whole for export and copy', async () => {
+    const long = 'x'.repeat(30_000);
+    await save([{ type: 'user', message: { content: long } }]);
+    const [shown] = (await readMessages(root, '-app', 'a', null)).messages;
+    expect(shown.text.length).toBeLessThan(long.length);
+    const full: string[] = [];
+    for await (const m of allMessages(root, '-app', 'a')) full.push(m.text);
+    expect(full).toEqual([long]);
   });
 
   it('từ chối id có đường dẫn', async () => {
     await writeFile(path.join(tmp, 'secret.jsonl'), '');
-    await expect(readMessages(root, '..', 'secret', 0)).rejects.toThrow('Id');
-    await expect(readMessages(root, '-app', '../../../secret', 0)).rejects.toThrow('Id');
+    await expect(readMessages(root, '..', 'secret', null)).rejects.toThrow('Id');
+    await expect(readMessages(root, '-app', '../../../secret', null)).rejects.toThrow('Id');
   });
 });
